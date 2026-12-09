@@ -9,9 +9,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = Path(os.environ.get("OPTYCORE_OUTPUT_DIR", ROOT / "dist")) / "optycore-os-0.0.1-source.zip"
-INCLUDE = ("README.md", "CHANGELOG.md", "pyproject.toml", ".gitignore", ".gitattributes")
-DIRECTORIES = ("assets", "docs", "examples", "packaging", "scripts", "src", "tests")
+OUTPUT = Path(os.environ.get("OPTYCORE_OUTPUT_DIR", ROOT / "dist")) / "optycore-os-0.0.2-source.zip"
+INCLUDE = ("README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml", ".gitignore", ".gitattributes")
+DIRECTORIES = ("assets", "benchmarks", "docs", "examples", "image", "packaging", "scripts", "src", "tests")
 
 
 def main() -> None:

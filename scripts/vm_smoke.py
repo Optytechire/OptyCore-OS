@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCHER = ROOT / "dist" / "optycore-os-0.0.1.pyz"
+LAUNCHER = ROOT / "dist" / "optycore-os-0.0.2.pyz"
 
 
 def command(database: Path, *args: str, input_text: str | None = None) -> dict:
@@ -26,7 +26,7 @@ def main() -> None:
         raise SystemExit("The VM smoke test runs on Linux.")
     if not LAUNCHER.is_file():
         raise SystemExit("Build the launcher before running the VM smoke test.")
-    with tempfile.TemporaryDirectory(prefix="optycore-v001-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="optycore-v002-") as temporary:
         database = Path(temporary) / "state.sqlite3"
         command(database, "init")
         created = command(
@@ -58,7 +58,18 @@ def main() -> None:
         hello = command(database, "protocol", input_text='{"id":"smoke","method":"hello"}\n')
         if not hello["ok"] or hello["result"]["protocol"] != "optycore.ndjson.v1":
             raise SystemExit("The agent protocol did not respond.")
-    print("Packaged launcher smoke test passed: CLI, evaluation, metrics, queue, protocol.")
+        task = command(database, "task-submit", "Write a test report", "--provider", "fixture",
+                       "--model", "fixture", "--idempotency-key", "packaged-smoke-001")
+        for _ in range(3):
+            command(database, "task-worker", "--once")
+        before = command(database, "task-show", task["task_id"])
+        if before["status"] != "awaiting_approval" or len(before["messages"]) != 3:
+            raise SystemExit("Packaged workflow did not reach human review.")
+        command(database, "task-approve", task["task_id"], "--reviewer", "smoke-human")
+        after = command(database, "task-show", task["task_id"])
+        if after["status"] != "approved" or after["artifact"]["approved_by"] != "smoke-human":
+            raise SystemExit("Packaged approval failed.")
+    print("Packaged launcher smoke test passed: evaluation, metrics, queue, protocol, workflow, approval.")
 
 
 if __name__ == "__main__":

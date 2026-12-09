@@ -1,6 +1,6 @@
 # Development roadmap
 
-Version 0.0.1 is the first published Linux user-space foundation. Each subsequent feature requires an isolated VM test and a documented limitation before release.
+Version 0.0.1 is the first published Linux user-space foundation. Version 0.0.2 adds a tested model and workflow slice. Each subsequent feature requires an isolated VM test and a documented limitation before release.
 
 ## Phase 1 — Local Linux foundation (implemented)
 
@@ -14,7 +14,7 @@ The local queue now persists jobs in SQLite, uses worker leases, limits attempts
 
 ## Phase 3 — Agent tools and human governance
 
-Define per-agent capabilities, an isolated tool runner, authenticated reviewer identities, approval scopes, and a complete audit trail. The mini visual engine should show tool calls, evidence, comparisons, and decisions. Acceptance: unauthorized work is denied before execution and every privileged action is attributable to a reviewer.
+A persisted planner → writer → reviewer workflow, durable event history, cancellation and human draft approval now exist. Next define per-agent capabilities, an isolated tool runner, individual reviewer identities and approval scopes. The mini visual engine should show tool calls, evidence, comparisons and decisions. Acceptance: unauthorized work is denied before execution and every privileged action is attributable to an authenticated reviewer.
 
 ## Phase 4 — Distributed processing
 
@@ -22,14 +22,18 @@ Add remote workers only after local execution and isolation are reliable. Define
 
 ## Phase 5 — Linux image (development VMs started)
 
-Alpine x86-64 and ARM64 development VMs now boot from disk and run the compact worker as an OpenRC service. A release image still needs reproducible construction, first-boot identity, updates, rollback, recovery, and hardware validation. Build and validate x86-64 and ARM64 images independently; no single binary image can cover every CPU and device. Kernel changes should be considered only where a measured requirement cannot be met through Linux interfaces.
+Alpine x86-64 and ARM64 development VMs boot from disk and run the compact worker as an OpenRC service. A Debian 13 amd64 OptyCore Desktop development ISO now boots live, installs to a virtual disk and reboots into its lightweight desktop. The installer remains Debian-branded. Future image gates include snapshot-pinned reproducibility, first-boot identity, updates, rollback, recovery, UEFI and physical hardware. Build and validate x86-64 and ARM64 images independently; no single binary image can cover every CPU and device. Kernel changes should be considered only where a measured requirement cannot be met through Linux interfaces.
 
 ## Phase 6 — Model and hardware management
 
-Benchmark representative local models on supported hardware. Add explicit model placement and memory budgets before attempting automatic quantization. Remote providers require opt-in credentials, data handling rules, and auditable routing. Acceptance: model selection and any quantization preserve defined quality thresholds while improving a measured resource or latency goal on the target machine.
+GGUF v3 metadata registration, Linux host inventory, conservative CPU memory estimates, a local llama.cpp chat adapter and an HTTPS OpenAI-compatible adapter are in 0.0.2. Benchmark representative local models on supported hardware. Add measured placement and memory budgets before attempting automatic quantisation. Remote providers require opt-in credentials, data handling rules and auditable routing. Acceptance: model selection and any quantisation preserve defined quality thresholds while improving a measured resource or latency goal on the target machine.
 
 ## Phase 7 — Desktop and Server editions
 
 Build a minimal Desktop interface for local human review and a headless Server edition for managed workloads. Both editions must share the same policy and audit model. Acceptance: each edition boots from a reproducible Linux image, recovers from interrupted updates, and passes its own hardware and accessibility tests.
 
-This roadmap is a sequence of evidence gates, not a delivery schedule. Version 0.0.1 implements only the local foundation described above.
+## Phase 8 — Easy application installation
+
+Version 0.0.2 adds APT search, installation preview and explicitly confirmed root-only installation on Ubuntu/Debian. Next create a graphical catalogue backed by a narrowly scoped privileged service, with package source, dependency and disk impact visible before approval. Agents must never gain implicit install rights. Acceptance: a human can install and remove a named package in a fresh VM while an unprivileged or unauthenticated request is rejected.
+
+This roadmap is a sequence of evidence gates, not a delivery schedule. The first amd64 Desktop development ISO passed a VirtualBox boot and install test; a headless Server image, ARM64 image, production readiness and measured optimisation remain separate gates.

@@ -1,4 +1,4 @@
-# Virtual-machine validation for 0.0.1
+# Virtual-machine validation
 
 ## Host and isolation
 
@@ -18,11 +18,28 @@ The release gate is `python3 scripts/check_release.py` from a Linux checkout. It
 
 ## Previous cross-architecture development tests
 
-Earlier Alpine Linux 3.25 development VMs booted from separate x86-64 VirtualBox and ARM64 QEMU disks. Their 19-test suites passed, and their unprivileged OpenRC workers restarted after reboot and processed queued fixture jobs. These are development VMs with local test credentials, not distributable images. The 0.0.1 source package uses the same runtime logic with a corrected version number and release tooling; the Ubuntu VM is the release validation target for this tag.
+Earlier Alpine Linux 3.25 development VMs booted from separate x86-64 VirtualBox and ARM64 QEMU disks. Their 19-test suites passed, and their unprivileged OpenRC workers restarted after reboot and processed queued fixture jobs. These are development VMs with local test credentials, not distributable images. The 0.0.1 source package uses the same runtime logic with a corrected version number and release tooling; the Ubuntu VM was its release-validation target.
+
+## 0.0.2 Ubuntu 24.04 MVP checks
+
+- The Ubuntu 24.04.5 x86-64 guest remained isolated on the same E:-backed virtual disk. No Windows setting, personal directory or host partition was changed.
+- All 26 Python tests passed with `ResourceWarning` treated as an error. The packaged `.pyz` smoke test passed the legacy evaluation and queue path plus the new persisted workflow and human approval path.
+- A GGUF v3 Qwen2.5 0.5B Q4_K_M file from the [official model repository](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF), pinned to revision `9217f5db79a29953eb74d5343926648285ec7e67`, was parsed and registered. SHA-256 of the test file: `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`.
+- The [official llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13115) Ubuntu x64 CPU binary loaded that model on VM loopback. Three real chat calls completed the planner, writer and reviewer steps, leaving the draft awaiting human approval. The server process showed approximately 603 MiB resident memory after loading; this is one observation, not a benchmark. The binary and model stayed inside the development VM and are not shipped.
+- The APT front end searched for `libgomp1`, displayed an installation simulation, and installed it in the VM with explicit confirmation. This library was required by the test llama.cpp binary. Windows packages and settings were not changed.
+- The VM has one vCPU and no GPU passthrough. This validates CPU functionality, not a speed improvement. The separate live ISO benchmark is recorded in [benchmarks](BENCHMARKS.md).
+
+## 0.0.2 Debian 13 amd64 image checks
+
+- The ISO was built in the Ubuntu 24.04.5 release VM using Debian 13 Stable signed archives and `live-build 20250505+deb13u1`. Its SHA-256 is `06143f7e91b25c54454e3f71f518ec64e914292bda9992ae169c9efae0ba66e8`; the image is approximately 874 MiB. The [package manifest](../image/debian13-amd64-packages.txt) includes `optycore-os 0.0.2`, `user-setup 1.107`, Firefox ESR 153.9 and the Debian 6.12.121 kernel.
+- The first image reached the live login screen but failed to create the account because `user-setup` was omitted when APT recommendations were disabled. This failed image was not released. Adding `user-setup` explicitly produced a live session with automatic login, the OptyCore welcome screen and a working `optycore --version` and `optycore hardware` CLI.
+- The corrected core image completed Debian's text-mode live installer onto a dedicated 16.8 GB VirtualBox disk on E:, rebooted through GRUB, accepted the newly created user credentials, opened the OptyCore welcome page, and reported `optycore-os 0.0.2` via `dpkg-query`.
+- The final ISO added Firefox enterprise policies to disable telemetry, studies, remote improvements, browser auto-updates and first-run pages. That exact ISO booted to the clean single-tab welcome screen. The live CLI confirmed `optycore 0.0.2` and the policy file. A three-repetition Qwen2.5 0.5B Q4_K_M `llama-bench` run completed from a separate read-only test disc; the model and binary are not shipped. The [raw benchmark](../benchmarks/debian13-live-qwen05b-cpu.json) and its limits are documented separately.
+- The exact final ISO also completed the guided installer onto the same disposable 16.8 GB virtual disk. It rebooted from that disk, accepted the newly created user's credentials, opened the clean OptyCore welcome page, reported `optycore 0.0.2` and `optycore-os 0.0.2`, and retained the Firefox telemetry and update policies. UEFI boot, ARM64, GPU passthrough, rollback, recovery and physical hardware have not been tested.
 
 ## Limits found
 
 - VirtualBox could not obtain AMD-V directly while the Windows hypervisor was active, so it used its native execution fallback. The first two-vCPU Ubuntu boot showed a guest soft lockup. A one-vCPU configuration with KVM paravirtualization booted and passed the release gate. Disabling paravirtualization caused a guest IO-APIC timer panic. No Windows virtualization setting was changed.
-- The VM has no GPU passthrough. Tests cover control-plane behavior and a synthetic loopback model response; they do not measure real model throughput, GPU scheduling, or quantization quality.
+- The VM has no GPU passthrough. One real local-model workflow was exercised, but no comparative throughput, GPU scheduling, or quantisation-quality benchmark has passed yet.
 - The current SQLite queue is local. No remote worker, cross-machine scheduling, or high-availability claim is made.
-- These tests do not establish support for arbitrary x86-64 or ARM64 hardware. Release images, first-boot identity, updates, rollback, and recovery still require separate validation.
+- These tests do not establish support for arbitrary x86-64 or ARM64 hardware. First-boot identity, updates, rollback, recovery and image reproducibility still require separate validation.

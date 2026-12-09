@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OptyCore OS | Welcome</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: #e8f7f8;
+    background: radial-gradient(circle at 85% 12%, #146b55 0, transparent 33%),
+      radial-gradient(circle at 8% 85%, #134f83 0, transparent 37%), #081d3b; }
+  main { max-width: 1080px; margin: auto; padding: 8vh 32px 64px; }
+  .eyebrow { color: #55e8b3; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  h1 { font-size: clamp(48px, 8vw, 104px); letter-spacing: -.06em; line-height: 1; margin: 24px 0; }
+  h1 span { color: #4ade80; }
+  .slogan { font-size: clamp(18px, 2.4vw, 27px); max-width: 780px; margin: 0 0 22px; }
+  .intro { color: #bfd9e7; max-width: 760px; font-size: 17px; line-height: 1.65; }
+  .line { height: 3px; width: 130px; background: linear-gradient(90deg, #38bdf8, #4ade80); margin: 36px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  article { background: #102b42dc; border: 1px solid #34717b; border-radius: 12px; padding: 20px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  p { margin: 0; line-height: 1.5; }
+  code { display: block; overflow-wrap: anywhere; color: #a4ffcf; margin-top: 12px; }
+  footer { margin-top: 32px; color: #a4b9c9; font-size: 14px; }
+</style>
+</head>
+<body><main>
+  <div class="eyebrow">Optytech · Development preview 0.0.2</div>
+  <h1>OptyCore <span>OS</span></h1>
+  <p class="slogan">Designed by AI. Built for AI. Governed by Humans.</p>
+  <p class="intro">A compact Linux workspace for local models, coordinated agents, and decisions people can inspect and approve. This early image boots to a light desktop; advanced hardware scheduling and automatic quantisation are still in development.</p>
+  <div class="line"></div>
+  <div class="grid">
+    <article><h2>Explore hardware</h2><p>Inspect CPU, memory, disk, and visible GPUs in the terminal.</p><code>optycore hardware</code></article>
+    <article><h2>Install applications</h2><p>Search APT packages, preview the change, then confirm an install.</p><code>optycore app-search NAME<br>optycore app-plan PACKAGE</code></article>
+    <article><h2>Human control</h2><p>Run the local control service with a private operator token. The browser panel supports task review and approval.</p><code>optycore control-serve --help</code></article>
+  </div>
+  <footer>Debian 13 base · x86-64 Desktop development image · No model weights included · No telemetry</footer>
+</main></body></html>

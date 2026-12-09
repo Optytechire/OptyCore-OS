@@ -5,3 +5,8 @@
 *.json text eol=lf
 *.toml text eol=lf
 *.svg text eol=lf
+*.html text eol=lf
+LICENSE text eol=lf
+image/*.list text eol=lf
+image/*.txt text eol=lf
+image/openbox-autostart text eol=lf

@@ -96,6 +96,43 @@ def build_parser() -> argparse.ArgumentParser:
     worker.add_argument("--once", action="store_true", help="Process at most one job.")
     worker.add_argument("--poll-seconds", type=float, default=2.0)
     commands.add_parser("protocol", help="Read and write newline-delimited JSON on stdio.")
+    commands.add_parser("hardware", help="Show Linux host resources without claiming GPU support.")
+    model_register = commands.add_parser("model-register", help="Register an existing local GGUF file.")
+    model_register.add_argument("name")
+    model_register.add_argument("file", type=Path)
+    commands.add_parser("models", help="List registered GGUF model metadata.")
+    model_plan = commands.add_parser("model-plan", help="Estimate CPU memory placement for a model.")
+    model_plan.add_argument("name")
+    model_plan.add_argument("--context", type=int, default=2048)
+    model_plan.add_argument("--sessions", type=int, default=1)
+    task = commands.add_parser("task-submit", help="Submit a persisted three-agent workflow.")
+    task.add_argument("instruction")
+    task.add_argument("--provider", choices=("fixture", "llama_cpp", "openai_compatible"), required=True)
+    task.add_argument("--model", required=True)
+    task.add_argument("--endpoint", default="")
+    task.add_argument("--api-key-env")
+    task.add_argument("--idempotency-key", required=True)
+    commands.add_parser("tasks", help="List recent workflow tasks.")
+    task_show = commands.add_parser("task-show", help="Show task messages, events, and draft.")
+    task_show.add_argument("task_id")
+    task_worker = commands.add_parser("task-worker", help="Run a workflow worker.")
+    task_worker.add_argument("--once", action="store_true")
+    task_worker.add_argument("--poll-seconds", type=float, default=2.0)
+    task_approve = commands.add_parser("task-approve", help="Approve a completed workflow draft locally.")
+    task_approve.add_argument("task_id")
+    task_approve.add_argument("--reviewer", required=True)
+    task_cancel = commands.add_parser("task-cancel", help="Cancel a workflow task.")
+    task_cancel.add_argument("task_id")
+    control = commands.add_parser("control-serve", help="Serve authenticated control API on loopback.")
+    control.add_argument("--port", type=int, default=8766)
+    control.add_argument("--token-env", default="OPTYCORE_OPERATOR_TOKEN")
+    app_search = commands.add_parser("app-search", help="Search Ubuntu/Debian application packages.")
+    app_search.add_argument("query")
+    app_plan = commands.add_parser("app-plan", help="Preview an APT package installation.")
+    app_plan.add_argument("package")
+    app_install = commands.add_parser("app-install", help="Install a reviewed APT package as root.")
+    app_install.add_argument("package")
+    app_install.add_argument("--confirm", action="store_true")
     return parser
 
 
@@ -191,6 +228,67 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "protocol":
             from .protocol import serve_stdio
             serve_stdio(args.db)
+        elif args.command == "hardware":
+            from .hardware import inventory
+            print(json.dumps(inventory(), indent=2))
+        elif args.command == "model-register":
+            from .models import register
+            print(json.dumps(register(args.db, args.name, args.file), indent=2))
+        elif args.command == "models":
+            from .models import list_models
+            print(json.dumps({"models": list_models(args.db)}, indent=2))
+        elif args.command == "model-plan":
+            from .models import recommendation
+            print(json.dumps(recommendation(args.db, args.name, context_tokens=args.context,
+                                            concurrent_sessions=args.sessions), indent=2))
+        elif args.command == "task-submit":
+            from .workflow import submit
+            task_id = submit(args.db, args.instruction, provider_kind=args.provider,
+                             endpoint=args.endpoint, model=args.model,
+                             api_key_env=args.api_key_env, idempotency_key=args.idempotency_key)
+            print(json.dumps({"task_id": task_id, "status": "queued"}))
+        elif args.command == "tasks":
+            from .workflow import list_tasks
+            print(json.dumps({"tasks": list_tasks(args.db)}, indent=2))
+        elif args.command == "task-show":
+            from .workflow import detail
+            item = detail(args.db, args.task_id, include_draft=True)
+            if item is None:
+                raise ValueError(f"Unknown task: {args.task_id}")
+            print(json.dumps(item, indent=2))
+        elif args.command == "task-worker":
+            import time
+            from .workflow import worker_once
+            if not 0.1 <= args.poll_seconds <= 60:
+                raise ValueError("poll-seconds must be between 0.1 and 60.")
+            while True:
+                result = worker_once(args.db)
+                if result:
+                    print(json.dumps(result), flush=True)
+                if args.once:
+                    break
+                if result is None:
+                    time.sleep(args.poll_seconds)
+        elif args.command == "task-approve":
+            from .workflow import approve
+            print(json.dumps(approve(args.db, args.task_id, args.reviewer)))
+        elif args.command == "task-cancel":
+            from .workflow import cancel
+            print(json.dumps(cancel(args.db, args.task_id)))
+        elif args.command == "control-serve":
+            from .control import serve
+            serve(args.db, args.port, args.token_env)
+        elif args.command == "app-search":
+            from .apps import search
+            print(json.dumps({"applications": search(args.query)}, indent=2))
+        elif args.command == "app-plan":
+            from .apps import plan
+            print(plan(args.package))
+        elif args.command == "app-install":
+            from .apps import install
+            status = install(args.package, confirmed=args.confirm)
+            print(json.dumps({"package": args.package, "status": "installed" if status == 0 else "failed", "exit_code": status}))
+            return status
     except (ValueError, FileNotFoundError, json.JSONDecodeError, sqlite3.Error) as exc:
         print(f"optycore: {exc}", file=sys.stderr)
         return 2

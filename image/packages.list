@@ -1,0 +1,14 @@
+python3
+ca-certificates
+sudo
+user-setup
+network-manager
+xorg
+lightdm
+openbox
+tint2
+pcmanfm
+lxterminal
+firefox-esr
+dbus-x11
+debian-installer-launcher

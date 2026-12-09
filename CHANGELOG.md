@@ -2,6 +2,27 @@
 
 All notable changes to OptyCore OS are recorded here. This project starts with a development release; compatibility and production readiness are not promised at this stage.
 
+## 0.0.2 — 2026-12-09
+
+### Added
+
+- GGUF v3 metadata registry, Linux CPU/RAM/disk inventory and conservative CPU placement estimate.
+- Local llama.cpp and HTTPS OpenAI-compatible chat adapters with bounded requests and no automatic redirect or proxy use.
+- Persisted planner, writer and reviewer workflow with durable events, cancellation, idempotent submission and human artifact approval.
+- Loopback operator API with bearer-token access and a lightweight browser control panel.
+- Ubuntu/Debian APT search, installation preview and explicitly confirmed root-only application installation.
+- Debian 13 amd64 live/installer image with a light Openbox desktop, offline OptyCore welcome page and Firefox policies that disable telemetry and automatic browser updates.
+- Apache License 2.0, selected by the project owner.
+- Ubuntu 24.04 VM contract tests and a real Qwen2.5 0.5B Q4_K_M GGUF inference through llama.cpp. The model and binary are test inputs, not included in the repository or release packages.
+
+### Limitations
+
+- The live ISO and installed system boot in a one-vCPU VirtualBox VM; updates, rollback, recovery, UEFI and physical hardware still require validation. No automatic quantisation, GPU scheduling, distributed workers, tool sandbox or measured AI speed gain exists in this release.
+- The memory estimate is not a load guarantee. A remote third-party provider has not been exercised with live credentials.
+- Workflow leases may replay a model request after a crash. Stored steps and artifacts have unique keys; external provider charges are not exactly once.
+- The operator API uses one shared token; reviewer names are recorded but are not individual authenticated identities.
+- APT operations use configured system sources and the installer CLI must run as root. No graphical package catalogue or dedicated privileged helper exists.
+
 ## 0.0.1 — 2026-12-09
 
 ### Added

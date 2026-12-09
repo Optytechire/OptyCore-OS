@@ -1,0 +1,4 @@
+#!/bin/sh
+# The live user is created from /etc/skel by Debian's user-setup at boot.
+xsetroot -solid '#081d3b' &
+firefox-esr --new-window file:///usr/share/optycore/welcome.html &

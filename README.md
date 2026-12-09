@@ -1,80 +1,78 @@
-<p align="center">
-  <img src="assets/banner.svg" alt="OptyCore OS — Designed by AI. Built for AI. Governed by Humans." width="100%">
-</p>
+<p align="center"><img src="assets/banner.svg" alt="OptyCore OS in blue and green" width="100%"></p>
 
 <h1 align="center">OptyCore OS</h1>
 <p align="center"><strong>Designed by AI. Built for AI. Governed by Humans.</strong></p>
-<p align="center">A compact Linux foundation for evaluating and operating AI agents with human oversight.</p>
+<p align="center">A compact Linux foundation for local models, coordinated AI agents, and visible human decisions.</p>
 
 ## Release status
 
-**Version 0.0.1 is an early development release.** It runs as a small user-space control layer on Linux. It is not a new kernel, a complete Linux distribution, or a production-ready agent platform. Development and release validation use an isolated Ubuntu 24.04 LTS virtual machine; the same Python launcher has also been exercised on Alpine x86-64 and ARM64 development VMs.
+**0.0.2 is an early development image and installable user-space package, not a production-ready distribution.** The amd64 live/installer ISO is based on Debian 13 Stable; the OptyCore package and release tests also run in an Ubuntu 24.04 LTS VM. The live image boots to a light Openbox desktop with an offline welcome page. A separate headless Server image and ARM64 image remain future work. No performance gain or general model-quality improvement is claimed without comparable measurements.
 
-| Area | In 0.0.1 | Planned |
+| Area | Available now | Next evidence gate |
 | --- | --- | --- |
-| Agent-native interface | Newline-delimited JSON over standard input/output | Versioned remote transport and stronger identity |
-| Agent lifecycle | Candidate versions, local evaluation, explicit human promotion | Scoped permissions and authenticated reviewers |
-| Execution | Durable local queue, leases, bounded retries, cancellation between cases | Isolated tools and distributed workers |
-| Models | Loopback-only Ollama-compatible adapter and fixture backend | Approved remote providers, model placement and automatic quantization |
-| Hardware | Host profile and runner resource measurements | Hardware-aware scheduling and model memory budgets |
-| Human interface | Read-only local dashboard with run comparisons | Lightweight Desktop and Server editions |
+| Agent orchestration | Durable planner → writer → reviewer workflow, event history, cancellation, human artifact approval | Tool isolation, scoped identities and safe retries |
+| Models | GGUF v3 metadata registry, conservative CPU memory estimate, local llama.cpp and HTTPS OpenAI-compatible chat adapters | Real-model benchmarks, backend detection and measured placement |
+| Human interface | Lightweight live desktop, offline welcome screen, loopback operator API with bearer token and browser panel; read-only evaluation dashboard | Unified Desktop catalogue and remote Server access through a supported secure transport |
+| Applications | APT search, installation preview and explicitly confirmed install on Ubuntu/Debian | Graphical catalogue with an isolated privileged installer |
+| Agent improvement | Versioned prompts, repeatable evaluations, human promotion and comparison metrics from 0.0.1 | Better evaluation suites and controlled optimisation trials |
+| Distribution | Reproducible Python launcher, Debian package, source archive and Debian 13 amd64 live/installer ISO; disk boot tested in a VM | Updates, recovery, ARM64 and headless Server images |
 
 ## Architecture
 
 ```text
-Human reviewer ── promotion decision
-       │
-       ▼
-Agent versions ── evaluation runner ── local model endpoint
-       │                  │
-       │                  └── results, latency and resource metrics
-       └── durable local queue ── unprivileged worker
-                          │
-                          └── read-only mini visual engine
+Human operator ── authenticated control panel ── approval or cancellation
+                                │
+                                ▼
+                     SQLite task and event store
+                                │
+                     unprivileged local worker
+                                │
+                    planner → writer → reviewer
+                                │
+                    local llama.cpp / remote API
+
+GGUF registry ── Linux host inventory ── CPU placement estimate
+Agent versions ── evaluation queue ── measured comparison
 ```
 
-The Linux kernel supplies process isolation, memory management, networking and device support. OptyCore OS 0.0.1 supplies the agent control layer in user space. Agent hosts can propose and evaluate versions through a compact machine-readable protocol; only the separate human CLI can promote one. See [architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), and [roadmap](docs/ROADMAP.md).
+Linux supplies the kernel, drivers, process isolation and device interfaces. OptyCore adds a small user-space control plane. The workflow never executes arbitrary tools. It stores a draft and reviewer comments separately; the draft remains pending until an operator approves it. See [architecture](docs/ARCHITECTURE.md), [MVP operation](docs/MVP.md), [protocol](docs/PROTOCOL.md), and [roadmap](docs/ROADMAP.md).
 
-## Try it on Linux
+## Run the MVP on Linux
 
-Python 3.12 or newer is required. The runtime has no third-party Python dependencies. From the repository root:
+Python 3.12+ is required; the OptyCore runtime has no third-party Python packages. From the repository root:
 
 ```bash
 export PYTHONPATH="$PWD/src"
-python3 -m optycore --version
 python3 -m optycore --db ./data/optycore.sqlite3 init
-python3 -m optycore --db ./data/optycore.sqlite3 agent-create demo-agent \
-  --model local-model --prompt-file examples/agent-prompt.txt
-python3 -m optycore --db ./data/optycore.sqlite3 evaluate demo-agent \
-  --version 1 --suite examples/fixture-suite.json --backend fixture
-python3 -m optycore --db ./data/optycore.sqlite3 serve --port 8765
+python3 -m optycore hardware
+python3 -m optycore --db ./data/optycore.sqlite3 task-submit \
+  "Draft a concise project update" --provider fixture --model fixture \
+  --idempotency-key example-task-0001
+python3 -m optycore --db ./data/optycore.sqlite3 task-worker --once
+python3 -m optycore --db ./data/optycore.sqlite3 task-worker --once
+python3 -m optycore --db ./data/optycore.sqlite3 task-worker --once
+python3 -m optycore --db ./data/optycore.sqlite3 tasks
+python3 -m optycore --db ./data/optycore.sqlite3 task-show TASK_ID
+python3 -m optycore --db ./data/optycore.sqlite3 task-approve TASK_ID --reviewer YOUR_NAME
 ```
 
-Open `http://127.0.0.1:8765/` to view the local dashboard. The fixture backend checks the workflow without running a model and cannot qualify a version for promotion. To use a real local model, point `--backend ollama` at an Ollama-compatible service listening on Linux loopback. The registered model must exist on that service.
+The fixture exercises persistence and approval but performs no inference. To use a GGUF file and a local llama.cpp server, register the file, inspect its estimate, start llama.cpp on loopback, and submit with `--provider llama_cpp --endpoint http://127.0.0.1:8080 --model MODEL_ID`. A remote OpenAI-compatible origin must use HTTPS and an API key held in an `OPTYCORE_...` environment variable. The key value is never stored in SQLite. See [MVP operation](docs/MVP.md) for exact commands and limitations.
 
-```bash
-python3 -m optycore --db ./data/optycore.sqlite3 evaluate demo-agent \
-  --version 1 --suite path/to/suite.json --backend ollama \
-  --endpoint http://127.0.0.1:11435 --repeat 5
-python3 -m optycore --db ./data/optycore.sqlite3 run-summary RUN_ID
-python3 -m optycore --db ./data/optycore.sqlite3 run-compare BASELINE_ID CANDIDATE_ID
-```
+The control panel is optional. Set a random operator token of at least 32 characters in `OPTYCORE_OPERATOR_TOKEN`, run `python3 -m optycore --db ./data/optycore.sqlite3 control-serve`, and open `http://127.0.0.1:8766/`. Run `task-worker` as a separate process. The panel and API bind to Linux loopback. A Desktop client may use an SSH tunnel to a Server edition host; direct network exposure is unsupported in this MVP.
 
-The comparison reports pass rate, response-time percentiles and model-reported token throughput. It never activates a version. Promotion requires a passing local-model evaluation and an explicit reviewer command. The reviewer field is not yet authenticated. See [performance measurement](docs/PERFORMANCE.md).
+Applications use the base distribution's APT repositories. Run `python3 -m optycore app-search NAME`, inspect `python3 -m optycore app-plan PACKAGE`, then run `sudo python3 dist/optycore-os-0.0.2.pyz app-install PACKAGE --confirm`. This front end never silently elevates privileges; see [MVP operation](docs/MVP.md).
 
-## Build and test
+## Evaluation and release checks
 
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -v
-python3 scripts/build_pyz.py
-python3 scripts/package.py
 python3 scripts/check_release.py
 ```
 
-The build produces a single-file `.pyz` launcher and a source ZIP under `dist/`. Both archives use stable file ordering and timestamps and include SHA-256 sidecars. The launcher can run without installing a package: `python3 dist/optycore-os-0.0.1.pyz --help`. The Alpine OpenRC worker packaging is under `packaging/alpine/`; virtual-machine images and credentials are excluded from source archives. See [VM validation](docs/VM_TESTING.md) and [changes](CHANGELOG.md).
+The release gate runs the tests, builds the `.pyz` launcher and source ZIP, exercises the packaged launcher, checks SHA-256 sidecars and archive contents, and rebuilds to check byte-for-byte reproducibility. It must pass in the Ubuntu 24.04 VM before publication. The 0.0.1 agent evaluation workflow remains available; see [performance measurement](docs/PERFORMANCE.md) and [VM testing](docs/VM_TESTING.md).
 
-## Boundaries
+## Current limits
 
-The current evaluator uses exact and contains text checks; these are narrow tests, not proof of general model quality or safety. A faster response does not itself mean a better agent. The local queue shares one SQLite database and does not provide remote distribution. Cancellation cannot interrupt an in-flight model request. The dashboard binds to loopback and is read-only. There is no telemetry, automatic updater, cloud gateway, or remote model connection in this release.
+The ISO is an amd64 development image: its live and installed-disk boots passed in one VirtualBox configuration, while updates, recovery, UEFI and physical hardware still require validation. There is no automatic quantisation, GPU scheduling, remote distributed worker, arbitrary tool execution, or claimed AI speedup. Memory placement is an estimate, not a measured ability to load a model. The remote adapter has only an OpenAI-compatible contract test until a provider is configured. A worker crash may repeat a model request after its lease expires; persisted step outputs and artifacts remain unique, but a provider could charge twice. Approval in the operator API uses one shared token and a recorded reviewer name, not individual accounts. The local CLI assumes the person with access to the SQLite file is trusted. The project is released under the [Apache License 2.0](LICENSE); downloaded models and llama.cpp binaries retain their own licences and are not distributed here. See [image build and installation](docs/IMAGE.md).
 
-Desktop and Server editions, authenticated approvals, isolated tool execution, remote model policies, hardware-aware scheduling and automatic quantization remain future work. They will be introduced incrementally and measured in virtual machines before release.
+See [changelog](CHANGELOG.md) for the exact release scope and [roadmap](docs/ROADMAP.md) for the next gates.

@@ -1,4 +1,4 @@
-"""Run the 0.0.1 release gate on Linux before publishing artifacts."""
+"""Run the 0.0.2 release gate on Linux before publishing artifacts."""
 
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = Path(os.environ.get("OPTYCORE_OUTPUT_DIR", ROOT / "dist"))
 ARTIFACTS = (
-    OUTPUT / "optycore-os-0.0.1.pyz",
-    OUTPUT / "optycore-os-0.0.1-source.zip",
+    OUTPUT / "optycore-os-0.0.2.pyz",
+    OUTPUT / "optycore-os-0.0.2-source.zip",
+    OUTPUT / "optycore-os_0.0.2_all.deb",
 )
 
 
@@ -44,6 +45,7 @@ def main() -> None:
     run("scripts/build_pyz.py")
     run("scripts/vm_smoke.py")
     run("scripts/package.py")
+    run("scripts/build_deb.py")
     first = {artifact.name: digest(artifact) for artifact in ARTIFACTS}
     for artifact in ARTIFACTS:
         sidecar = artifact.with_suffix(artifact.suffix + ".sha256")
@@ -57,11 +59,14 @@ def main() -> None:
             for name in names
         ):
             raise SystemExit("Source archive contains forbidden VM or state files.")
+        if "optycore-os/LICENSE" not in names:
+            raise SystemExit("Source archive is missing the Apache-2.0 licence.")
     version = run(str(ARTIFACTS[0]), "--version")
-    if version != "0.0.1":
+    if version != "0.0.2":
         raise SystemExit(f"Unexpected launcher version: {version}")
     run("scripts/build_pyz.py")
     run("scripts/package.py")
+    run("scripts/build_deb.py")
     if first != {artifact.name: digest(artifact) for artifact in ARTIFACTS}:
         raise SystemExit("Build artifacts are not reproducible.")
     print("Release gate passed: tests, packaged smoke test, checksums, archive contents, version, reproducibility.")

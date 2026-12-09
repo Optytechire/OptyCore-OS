@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title description">
   <title id="title">optycore-os</title>
-  <desc id="description">Blue and green concept banner for an AI-native operating system governed by humans.</desc>
+  <desc id="description">Blue and green banner for a Linux-based AI agent platform governed by humans.</desc>
   <defs>
     <linearGradient id="background" x1="0" x2="1" y1="0" y2="1">
       <stop offset="0" stop-color="#081d3b"/>
@@ -27,7 +27,7 @@
   <circle cx="1005" cy="160" r="22" fill="url(#accent)"/>
   <path d="M72 71h175" stroke="url(#accent)" stroke-width="5" stroke-linecap="round"/>
   <text x="72" y="146" fill="#f3fbff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="68" font-weight="700" letter-spacing="-2">optycore-os</text>
-  <text x="75" y="196" fill="#b9dbe8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24" font-weight="400">An AI-native operating system concept</text>
+  <text x="75" y="196" fill="#b9dbe8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24" font-weight="400">A compact Linux foundation for AI agents</text>
   <text x="75" y="258" fill="#84e2b4" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="21" font-weight="600">Designed by AI. Built for AI. Governed by Humans.</text>
 </svg>
 

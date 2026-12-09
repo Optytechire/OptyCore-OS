@@ -1,6 +1,6 @@
-# Architecture: 0.0.1
+# Architecture: 0.0.2
 
-OptyCore OS 0.0.1 builds on an existing Linux kernel and distribution. The release adds a compact user-space layer for agent versions, evaluations, decisions, queueing, and inspection. It does not replace Linux boot, device drivers, package management, or desktop services.
+OptyCore OS 0.0.2 builds on the distribution kernel and services. The compact user-space layer provides agent versions, evaluations, queueing, structured workflows, model metadata, operator decisions and inspection. It does not replace Linux boot or drivers. Ubuntu 24.04 LTS is the package test VM; Debian 13 Stable is the amd64 live/installer image base. The final image has booted live, installed to disk and rebooted in VirtualBox. Updates and recovery remain separate gates.
 
 ## Components
 
@@ -13,6 +13,11 @@ OptyCore OS 0.0.1 builds on an existing Linux kernel and distribution. The relea
 | SQLite store | Versions, runs, case results, decisions, and durable jobs | One local database; no remote transport |
 | Worker | Claim leased jobs, renew leases, and record results | Unprivileged OpenRC service on Alpine; local database |
 | Mini visual engine | Read-only dashboard and run comparison | Bound to `127.0.0.1`; no remote assets |
+| GGUF registry and planner | Bounded GGUF v3 metadata, Linux CPU/RAM/disk inventory and placement estimate | No tensor validation or GPU execution claim |
+| Workflow store and worker | Persist planner, writer, reviewer messages, events, draft and approval | One local SQLite host; model calls may replay after a crash |
+| Provider adapters | Local llama.cpp chat or HTTPS OpenAI-compatible remote chat | Bounded requests; no arbitrary tools; remote key is only an environment reference |
+| Operator API | Token-authenticated task submission, inspection, approval and cancellation | Loopback only; one shared token, no individual accounts |
+| APT front end | Search, simulate and explicitly install configured Ubuntu/Debian packages | CLI only; installation needs root and runs package maintainer scripts |
 
 ## Control and data flow
 
@@ -24,7 +29,7 @@ OptyCore OS 0.0.1 builds on an existing Linux kernel and distribution. The relea
 
 ## Trust boundaries
 
-The protocol is intentionally limited to standard streams and has no network listener. It assumes its parent process is trusted. The model endpoint must be HTTP on loopback, and the dashboard is read-only on loopback. SQLite file permissions provide the current state boundary. Human reviewer names are recorded but are not authenticated, so they are not yet a production approval mechanism. Tools, remote models, and external actions are outside this release.
+The legacy agent protocol is limited to standard streams and has no network listener. The new operator API and local model endpoint bind to loopback; the API requires a bearer token. A remote model origin must use HTTPS. No redirect or proxy is followed by the new adapters. SQLite file permissions remain part of the local state boundary. The operator token identifies one shared role, and reviewer names are self-reported. APT installation is a separate root-only CLI operation and is never available to agents. An application installer UI needs a carefully scoped privileged service before it can ship.
 
 ## Performance and portability
 
