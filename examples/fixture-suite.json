@@ -1,0 +1,17 @@
+{
+  "name": "Workflow smoke test (fixture only)",
+  "cases": [
+    {
+      "id": "echo-hello",
+      "input": "Hello from optycore-os",
+      "expected": "Hello from optycore-os",
+      "match": "exact"
+    },
+    {
+      "id": "echo-review",
+      "input": "Human review required",
+      "expected": "Human review",
+      "match": "contains"
+    }
+  ]
+}

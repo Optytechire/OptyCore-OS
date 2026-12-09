@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+
+description="Local optycore evaluation worker"
+command="/usr/bin/python3"
+command_args="/opt/optycore/optycore.pyz --db /var/lib/optycore/state.sqlite3 worker"
+command_user="optycore:optycore"
+command_background="yes"
+pidfile="/run/optycore-worker.pid"
+
+depend() {
+    need localmount
+    after net
+}
