@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCHER = ROOT / "dist" / "optycore-os-0.0.3.pyz"
+LAUNCHER = ROOT / "dist" / "optycore-os-0.0.4.pyz"
 
 
 def command(database: Path, *args: str, input_text: str | None = None) -> dict:

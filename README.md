@@ -6,21 +6,21 @@
 
 ## Release status
 
-**0.0.3 is a tested development release, not a production-ready distribution.** The amd64 live/installer image is based on Debian 13 Stable; its installable OptyCore package is also tested in an Ubuntu 24.04 LTS VM. The image starts a local workspace with a built-in model, task worker and offline voice transcription. Its exact ISO booted live, installed to an isolated VirtualBox disk and rebooted into the workspace. A separate Server image and ARM64 image remain future work.
+**0.0.4 is a development release, not a production-ready distribution.** The amd64 live/installer image is based on Debian 13 Stable; its installable OptyCore package passed the Ubuntu 24.04 LTS VM release gate. The exact 0.0.4 ISO booted live, installed to an isolated VirtualBox disk and rebooted into the workspace. It starts a local workspace with a built-in model, task worker and offline voice transcription. A separate Server image and ARM64 image remain future work.
 
 | Area | Available now | Next evidence gate |
 | --- | --- | --- |
-| Agent orchestration | Durable planner → writer → reviewer workflow, event history, cancellation, human artifact approval | Tool isolation, scoped identities and safe retries |
-| Models | GGUF v3 metadata registry, conservative CPU memory estimate, local llama.cpp and HTTPS OpenAI-compatible adapters; 0.0.3 image bundles Qwen2.5 0.5B Q4_K_M for offline chat | Backend detection and measured placement |
+| Agent orchestration | Durable planner → writer → reviewer workflow, event history, cancellation, human artifact approval; 0.0.4 adds permission-scoped home-folder proposals with a separate approval step | Stronger tool isolation, individual reviewer identities and safe retries |
+| Models | GGUF v3 metadata registry, conservative CPU memory estimate, local llama.cpp and HTTPS OpenAI-compatible adapters; the image bundles Qwen2.5 0.5B Q4_K_M for offline chat | Backend detection and measured placement |
 | Human interface | Lightweight Openbox desktop, local workspace with live task timeline, fixed minimisable chat, file navigation, agent setup and offline microphone transcription | Native window integration and remote Server access through secure transport |
 | Applications | Graphical APT search and install preview; explicitly confirmed root-only CLI install | Narrowly scoped privileged installer with an in-panel confirmation |
 | Agent improvement | Versioned prompts, repeatable evaluations, human promotion and comparison metrics from 0.0.1 | Better evaluation suites and controlled optimisation trials |
-| Distribution | Reproducible Python launcher, Debian package and source archive; 0.0.3 live/installer ISO passed the VirtualBox gate | Updates, recovery, ARM64 and headless Server images |
+| Distribution | Reproducible Python launcher, Debian package and source archive; 0.0.4 live/installer ISO passed the VirtualBox gate | Public ISO asset delivery, updates, recovery, ARM64 and headless Server images |
 
 ## Architecture
 
 ```text
-Human operator ── authenticated control panel ── approval or cancellation
+Human operator ── local workspace ── approval or cancellation
                                 │
                                 ▼
                      SQLite task and event store
@@ -35,7 +35,7 @@ GGUF registry ── Linux host inventory ── CPU placement estimate
 Agent versions ── evaluation queue ── measured comparison
 ```
 
-Linux supplies the kernel, drivers, process isolation and device interfaces. OptyCore adds a small user-space control plane. In the 0.0.3 image, llama.cpp, the workflow worker and the Desktop interface run as separate unprivileged user processes. The workflow never executes arbitrary tools. It stores a draft and reviewer comments separately; the draft remains pending until an operator approves it. See [Desktop operation](docs/DESKTOP.md), [architecture](docs/ARCHITECTURE.md), [MVP operation](docs/MVP.md), [protocol](docs/PROTOCOL.md), and [roadmap](docs/ROADMAP.md).
+Linux supplies the kernel, drivers, process isolation and device interfaces. OptyCore adds a small user-space control plane. In the image, llama.cpp, the workflow worker and the Desktop interface run as separate unprivileged user processes. The workflow never executes arbitrary tools. It stores a draft and reviewer comments separately; the draft remains pending until an operator approves it. A model agent with the `home.mkdir` capability can only queue a folder proposal; a human must approve it in the local workspace. See [Desktop operation](docs/DESKTOP.md), [architecture](docs/ARCHITECTURE.md), [MVP operation](docs/MVP.md), [protocol](docs/PROTOCOL.md), and [roadmap](docs/ROADMAP.md).
 
 ## Run the MVP on Linux
 
@@ -56,7 +56,7 @@ python3 -m optycore --db ./data/optycore.sqlite3 task-show TASK_ID
 python3 -m optycore --db ./data/optycore.sqlite3 task-approve TASK_ID --reviewer YOUR_NAME
 ```
 
-The fixture exercises persistence and approval but performs no inference. The 0.0.3 Desktop image starts a small Qwen model on loopback. For a standalone package, provide a compatible llama.cpp server or a remote HTTPS provider. A remote API key is held in an `OPTYCORE_...` environment variable; its value is never stored in SQLite. See [MVP operation](docs/MVP.md) for exact commands and limitations.
+The fixture exercises persistence and approval but performs no inference. The Desktop image starts a small Qwen model on loopback. For a standalone package, provide a compatible llama.cpp server or a remote HTTPS provider. A remote API key is held in an `OPTYCORE_...` environment variable; its value is never stored in SQLite. See [MVP operation](docs/MVP.md) for exact commands and limitations.
 
 The Desktop image starts the workspace at `http://127.0.0.1:8767/` at login. It uses a session token kept in the local page, checks the loopback host and rejects cross-origin requests. A standalone package may run `optycore --db ./data/optycore.sqlite3 desktop-serve` and a separate `task-worker`; the older manually tokened `control-serve` remains available. These panels bind to loopback only. Direct network exposure is unsupported.
 
@@ -73,6 +73,6 @@ The release gate runs the tests, builds the `.pyz` launcher and source ZIP, exer
 
 ## Current limits
 
-The 0.0.3 live and installed-disk VirtualBox gates passed. There is no automatic quantisation, GPU scheduling, distributed worker, arbitrary tool execution, or claimed whole-system AI speedup. The Windows-host GPU benchmark is separate from VirtualBox, which has no compute GPU passthrough. File operations are confined to the user's home directory; graphical installation stops at a reviewed plan. The chat is fixed inside the workspace and can be minimised, but it is not an OS-level unclosable window. Speech uses an offline multilingual tiny model and may mishear instructions; users review the transcript before sending. The offline transcription path passed with a test recording; a physical microphone has not been tested. The default 0.5B model is deliberately small and not suitable for every task. A worker crash may repeat a model request, and the shared local token is not an individual identity. The project is [Apache-2.0](LICENSE); bundled Qwen weights are Apache-2.0 and llama.cpp/whisper.cpp retain their MIT notices. See [image build](docs/IMAGE.md) and [Desktop limitations](docs/DESKTOP.md).
+The 0.0.4 live and installed-disk VirtualBox gates passed. Version 0.0.4 limits model-proposed actions to creating a home folder after explicit approval; it does not provide general tool execution. There is no automatic quantisation, GPU scheduling, distributed worker, or claimed whole-system AI speedup. The Windows-host GPU benchmark is separate from VirtualBox, which has no compute GPU passthrough. File operations are confined to the user's home directory; graphical installation stops at a reviewed plan, while a confirmed terminal command can install an APT package. The chat is fixed inside the workspace and can be minimised, but it is not an OS-level unclosable window. Speech uses an offline multilingual tiny model and may mishear instructions; users review the transcript before sending. The offline transcription path passed with a test recording in 0.0.3; a physical microphone has not been tested. The default 0.5B model is deliberately small and not suitable for every task. A worker crash may repeat a model request. The session token is embedded in the local page and does not authenticate a person or protect against an untrusted local process. The project is [Apache-2.0](LICENSE); bundled Qwen weights are Apache-2.0 and llama.cpp/whisper.cpp retain their MIT notices. See [image build](docs/IMAGE.md) and [Desktop limitations](docs/DESKTOP.md).
 
 See [changelog](CHANGELOG.md) for the exact release scope and [roadmap](docs/ROADMAP.md) for the next gates.

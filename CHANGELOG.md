@@ -2,6 +2,22 @@
 
 All notable changes to OptyCore OS are recorded here. This project starts with a development release; compatibility and production readiness are not promised at this stage.
 
+## 0.0.4 development release — 2026-12-10
+
+### Added
+
+- Agent capability selection at registration. The only model-proposable capability is `home.mkdir`, disabled by default for custom agents.
+- Persisted folder proposals in the Desktop timeline, with separate approve/reject buttons, local OS account attribution, and a one-decision gate. Model text cannot directly create a folder through this path.
+- Linux folder creation uses directory handles that refuse symlink traversal. The Desktop and bare CLI use the same installed-state database by default; `OPTYCORE_DB` and `--db` remain explicit overrides.
+- Ubuntu 24.04 VM release gate: 34 tests passed; the packaged launcher, Debian package, checksums and rebuild comparison passed.
+- The exact 1,551,603,712-byte ISO passed live and installed-disk VirtualBox boots, the offline agent action and workflow checks, installed-system APT refresh, package search and preview, and confirmed installation of `sl`. A three-request installed CPU check is recorded in the benchmark notes without a speedup claim.
+
+### Limitations
+
+- This is one bounded action, not an arbitrary tool runner or a general agent sandbox. It cannot install applications or run commands. The shared local session token is readable from the workspace page and does not authenticate an individual human or protect against an untrusted local process.
+- A crash while a proposal is executing leaves it in an `executing` state for manual inspection; there is no automatic replay or recovery yet.
+- The 0.0.4 ISO has only passed BIOS boot and installation in one amd64 VirtualBox configuration. GPU compute inside the guest, automatic quantisation, distributed workers, Server and ARM64 images, update rollback, UEFI and physical hardware remain future work.
+
 ## 0.0.3 development release — 2026-12-10
 
 ### Added

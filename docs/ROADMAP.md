@@ -1,6 +1,6 @@
 # Development roadmap
 
-Version 0.0.1 is the first published Linux user-space foundation. Version 0.0.2 adds a tested model and workflow slice. Version 0.0.3 is a Desktop candidate awaiting its own image tests. Each feature requires an isolated VM test and a documented limitation before release.
+Version 0.0.1 established the Linux user-space foundation. Version 0.0.2 added a model and workflow slice; 0.0.3 and 0.0.4 passed live and installed Desktop VM tests. Version 0.0.4 adds a bounded, reviewed agent action path and aligns the installed Desktop and CLI state database. Each feature requires an isolated VM test and a documented limitation before release.
 
 ## Phase 1 — Local Linux foundation (implemented)
 
@@ -14,7 +14,7 @@ The local queue now persists jobs in SQLite, uses worker leases, limits attempts
 
 ## Phase 3 — Agent tools and human governance
 
-A persisted planner → writer → reviewer workflow, durable event history, cancellation and human draft approval now exist. Next define per-agent capabilities, an isolated tool runner, individual reviewer identities and approval scopes. The mini visual engine should show tool calls, evidence, comparisons and decisions. Acceptance: unauthorized work is denied before execution and every privileged action is attributable to an authenticated reviewer.
+A persisted planner → writer → reviewer workflow, durable event history, cancellation and human draft approval now exist. Version 0.0.4 begins per-agent capabilities with one reviewed `home.mkdir` action; denied and repeated requests cannot execute. The 0.0.4 live and installed VMs passed the approval and replay checks. Next build an isolated tool runner, individual reviewer identities, narrower approval scopes and crash recovery for interrupted actions. The mini visual engine should show tool evidence, comparisons and decisions. Acceptance: unauthorized work is denied before execution and every privileged action is attributable to an authenticated reviewer.
 
 ## Phase 4 — Distributed processing
 
@@ -30,11 +30,11 @@ GGUF v3 metadata registration, Linux host inventory, conservative CPU memory est
 
 ## Phase 7 — Desktop and Server editions
 
-The 0.0.3 candidate adds a local workspace with chat, live tasks, agents, home files, application previews, hardware view and offline microphone transcription. Its live/installed ISO gate remains pending. Next: a native windowed chat that survives browser closure, accessible keyboard and screen-reader testing, a headless Server edition, secure Desktop-to-Server connection and update recovery. Both editions must share policy and audit rules. Acceptance: each edition boots from a reproducible Linux image, recovers from interrupted updates, and passes hardware and accessibility tests.
+Version 0.0.3 added a local workspace with chat, live tasks, agents, home files, application previews, hardware view and offline microphone transcription; its live and installed ISO gates passed. Version 0.0.4 adds the reviewed action queue and a shared installed-state database for terminal commands. Next: a native windowed chat that survives browser closure, accessible keyboard and screen-reader testing, a headless Server edition, secure Desktop-to-Server connection and update recovery. Both editions must share policy and audit rules. Acceptance: each edition boots from a reproducible Linux image, recovers from interrupted updates, and passes hardware and accessibility tests.
 
 ## Phase 8 — Easy application installation
 
-Version 0.0.2 adds APT search, installation preview and explicitly confirmed root-only installation on Ubuntu/Debian. The 0.0.3 candidate exposes search and preview in the workspace. Next create a narrowly scoped privileged service with package source, dependency and disk impact visible before approval. Agents must never gain implicit install rights. Acceptance: a human can install and remove a named package in a fresh VM while an unprivileged or unauthenticated request is rejected.
+Version 0.0.2 added APT search, installation preview and explicitly confirmed root-only installation on Ubuntu/Debian. Version 0.0.3 exposed search and preview in the workspace. Next create a narrowly scoped privileged service with package source, dependency and disk impact visible before approval. Agents must never gain implicit install rights. Acceptance: a human can install and remove a named package in a fresh VM while an unprivileged or unauthenticated request is rejected.
 
 ## Phase 9 — Native creative tools and browser options
 

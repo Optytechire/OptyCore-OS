@@ -1,4 +1,4 @@
-"""Run the 0.0.3 release gate on Linux before publishing artifacts."""
+"""Run the 0.0.4 release gate on Linux before publishing artifacts."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = Path(os.environ.get("OPTYCORE_OUTPUT_DIR", ROOT / "dist"))
 ARTIFACTS = (
-    OUTPUT / "optycore-os-0.0.3.pyz",
-    OUTPUT / "optycore-os-0.0.3-source.zip",
-    OUTPUT / "optycore-os_0.0.3_all.deb",
+    OUTPUT / "optycore-os-0.0.4.pyz",
+    OUTPUT / "optycore-os-0.0.4-source.zip",
+    OUTPUT / "optycore-os_0.0.4_all.deb",
 )
 
 
@@ -62,7 +62,7 @@ def main() -> None:
         if "optycore-os/LICENSE" not in names:
             raise SystemExit("Source archive is missing the Apache-2.0 licence.")
     version = run(str(ARTIFACTS[0]), "--version")
-    if version != "0.0.3":
+    if version != "0.0.4":
         raise SystemExit(f"Unexpected launcher version: {version}")
     run("scripts/build_pyz.py")
     run("scripts/package.py")

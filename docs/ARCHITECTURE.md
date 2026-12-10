@@ -1,4 +1,4 @@
-# Architecture: 0.0.2
+# Architecture: 0.0.4
 
 OptyCore OS 0.0.2 builds on the distribution kernel and services. The compact user-space layer provides agent versions, evaluations, queueing, structured workflows, model metadata, operator decisions and inspection. It does not replace Linux boot or drivers. Ubuntu 24.04 LTS is the package test VM; Debian 13 Stable is the amd64 live/installer image base. The final image has booted live, installed to disk and rebooted in VirtualBox. Updates and recovery remain separate gates.
 
@@ -17,6 +17,7 @@ OptyCore OS 0.0.2 builds on the distribution kernel and services. The compact us
 | Workflow store and worker | Persist planner, writer, reviewer messages, events, draft and approval | One local SQLite host; model calls may replay after a crash |
 | Provider adapters | Local llama.cpp chat or HTTPS OpenAI-compatible remote chat | Bounded requests; no arbitrary tools; remote key is only an environment reference |
 | Operator API | Token-authenticated task submission, inspection, approval and cancellation | Loopback only; one shared token, no individual accounts |
+| Desktop action queue | Per-agent `home.mkdir` proposals and separate human decisions | Only a named home folder may be created; no shell or elevated privileges |
 | APT front end | Search, simulate and explicitly install configured Ubuntu/Debian packages | CLI only; installation needs root and runs package maintainer scripts |
 
 ## Control and data flow
@@ -30,6 +31,10 @@ OptyCore OS 0.0.2 builds on the distribution kernel and services. The compact us
 ## Trust boundaries
 
 The legacy agent protocol is limited to standard streams and has no network listener. The new operator API and local model endpoint bind to loopback; the API requires a bearer token. A remote model origin must use HTTPS. No redirect or proxy is followed by the new adapters. SQLite file permissions remain part of the local state boundary. The operator token identifies one shared role, and reviewer names are self-reported. APT installation is a separate root-only CLI operation and is never available to agents. An application installer UI needs a carefully scoped privileged service before it can ship.
+
+## Desktop action boundary
+
+Version 0.0.4 adds one model-proposable capability, `home.mkdir`. A registered agent has no capabilities unless the local user enables this one during registration. The model can produce a structured proposal, but the workspace stores it as pending and does not create a folder until a separate decision in the local interface. The decision records the OS account running the workspace, rejects reviewer names supplied by the browser and cannot be repeated. The folder operation follows only directories beneath that account's home; on Linux, it opens path components without following symlinks. The session token is embedded in the page and can be retrieved by another local process that can reach the loopback port. It is a cross-site request defense, not individual human authentication or a multi-user security boundary.
 
 ## Performance and portability
 

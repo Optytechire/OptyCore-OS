@@ -22,6 +22,17 @@ from .core import (
     run_suite,
 )
 
+DESKTOP_MARKER = Path("/usr/share/optycore/README.md")
+
+
+def default_database() -> Path:
+    configured = os.environ.get("OPTYCORE_DB")
+    if configured:
+        return Path(configured)
+    if sys.platform == "linux" and DESKTOP_MARKER.is_file():
+        return Path.home() / ".local" / "share" / "optycore" / "state.sqlite3"
+    return DEFAULT_DB
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -31,8 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--db",
         type=Path,
-        default=Path(os.environ.get("OPTYCORE_DB", DEFAULT_DB)),
-        help="SQLite database path (default: project data directory).",
+        default=default_database(),
+        help="SQLite database path (default: installed Desktop state or project data).",
     )
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)

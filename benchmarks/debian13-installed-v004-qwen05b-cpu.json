@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-10",
+  "target": "OptyCore OS 0.0.4 installed Debian 13 amd64 VirtualBox VM",
+  "iso_sha256": "86cd8c90408d74fd0753f25c921eb51902de24af4f7944fbb41421affbe33622",
+  "vm": {
+    "vcpus": 1,
+    "ram_gib": 4,
+    "compute_gpu": false
+  },
+  "runner": "bundled llama.cpp b13132 CPU llama-server",
+  "model": "bundled Qwen2.5 0.5B Instruct Q4_K_M GGUF",
+  "method": {
+    "endpoint": "http://127.0.0.1:8080/completion",
+    "prompt": "The quick brown fox jumps over the lazy dog. repeated 20 times, including the final space",
+    "prompt_tokens_reported": 201,
+    "generated_tokens_requested": 64,
+    "generated_tokens_reported": 64,
+    "temperature": 0.0,
+    "cache_prompt": false,
+    "repetitions": 3,
+    "warmup": "one identical request before the three measured requests",
+    "metric": "server-reported timing; excludes HTTP round-trip overhead"
+  },
+  "warmup_tokens_per_second_rounded": {
+    "prompt": 111.208,
+    "generation": 38.201
+  },
+  "samples_tokens_per_second_rounded": {
+    "prompt": [113.013, 112.678, 111.41],
+    "generation": [38.886, 38.641, 39.328]
+  },
+  "summary_tokens_per_second": {
+    "prompt_mean": 112.367,
+    "prompt_sample_sd": 0.846,
+    "generation_mean": 38.952,
+    "generation_sample_sd": 0.348
+  },
+  "limitations": [
+    "Samples were transcribed from the VM console after rounding to three decimals.",
+    "One VM CPU and three repetitions do not establish an OS-level speedup.",
+    "The 0.0.3 and 0.0.4 runs were separate VM installations, not paired controlled trials.",
+    "There is no compute GPU passthrough in this VM."
+  ]
+}

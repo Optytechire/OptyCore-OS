@@ -147,6 +147,11 @@ def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
             if route.path == "/api/agents":
                 self._json(200, {"agents": agents(path)})
                 return
+            if route.path == "/api/actions":
+                from .actions import list_actions
+
+                self._json(200, {"actions": list_actions(path)})
+                return
             if route.path == "/api/chat":
                 self._json(200, {"messages": history(path)})
                 return
@@ -195,6 +200,14 @@ def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
                     return
                 if route.path == "/api/folders":
                     self._json(201, make_folder(Path.home(), data.get("path", "."), data.get("name")))
+                    return
+                match = re.fullmatch(r"/api/actions/([a-f0-9-]{36})/(approve|reject)", route.path)
+                if match:
+                    if data:
+                        raise ValueError("Action decisions do not accept client-supplied fields.")
+                    from .actions import decide
+
+                    self._json(200, decide(path, match[1], match[2] == "approve"))
                     return
                 if route.path == "/api/tasks":
                     task_id = submit(path, data.get("instruction"), provider_kind=data.get("provider_kind"),

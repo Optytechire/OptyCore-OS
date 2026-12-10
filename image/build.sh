@@ -4,13 +4,13 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK="$ROOT/build/live-image-trixie-apt"
-PACKAGE="$ROOT/dist/optycore-os_0.0.3_all.deb"
+PACKAGE="$ROOT/dist/optycore-os_0.0.4_all.deb"
 
 [ "$(id -u)" -eq 0 ] || { echo "Run image/build.sh as root inside a Linux build VM." >&2; exit 2; }
 [ -f "$PACKAGE" ] || { echo "Build the tested Debian package first." >&2; exit 2; }
 (
   cd "$ROOT/dist"
-  sha256sum -c optycore-os_0.0.3_all.deb.sha256 >/dev/null
+  sha256sum -c optycore-os_0.0.4_all.deb.sha256 >/dev/null
 ) || { echo "The OptyCore package checksum failed." >&2; exit 2; }
 command -v lb >/dev/null || { echo "live-build is required." >&2; exit 2; }
 command -v xorriso >/dev/null || { echo "xorriso is required." >&2; exit 2; }
@@ -25,8 +25,8 @@ cd "$WORK"
 lb config --mode debian --distribution trixie --architectures amd64 \
   --binary-image iso-hybrid --bootloaders "grub-pc grub-efi" --debian-installer live \
   --debian-installer-gui false --archive-areas main --apt-recommends false \
-  --linux-flavours amd64 --iso-volume OPTYCORE_003 \
-  --iso-application "OptyCore OS 0.0.3 development" \
+  --linux-flavours amd64 --iso-volume OPTYCORE_004 \
+  --iso-application "OptyCore OS 0.0.4 development" \
   --iso-publisher "Optytech"
 mkdir -p config/package-lists config/packages.chroot config/includes.chroot/usr/share/optycore \
   config/includes.chroot/etc/skel/.config/openbox config/includes.chroot/etc/firefox/policies \
@@ -85,11 +85,11 @@ lb build
 
 ISO=$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)
 [ -n "$ISO" ] || { echo "live-build did not produce an ISO." >&2; exit 1; }
-cp "$ISO" "$ROOT/dist/optycore-os-0.0.3-live-amd64.iso"
-SIZE=$(stat -c %s "$ROOT/dist/optycore-os-0.0.3-live-amd64.iso")
+cp "$ISO" "$ROOT/dist/optycore-os-0.0.4-live-amd64.iso"
+SIZE=$(stat -c %s "$ROOT/dist/optycore-os-0.0.4-live-amd64.iso")
 [ "$SIZE" -lt 2147483648 ] || { echo "ISO exceeds GitHub's 2 GiB release-asset limit." >&2; exit 1; }
 (
   cd "$ROOT/dist"
-  sha256sum optycore-os-0.0.3-live-amd64.iso > optycore-os-0.0.3-live-amd64.iso.sha256
+  sha256sum optycore-os-0.0.4-live-amd64.iso > optycore-os-0.0.4-live-amd64.iso.sha256
 )
-du -h "$ROOT/dist/optycore-os-0.0.3-live-amd64.iso"
+du -h "$ROOT/dist/optycore-os-0.0.4-live-amd64.iso"

@@ -1,5 +1,15 @@
 # Virtual-machine validation
 
+## 0.0.4 development release — exact ISO and installed system
+
+- The updated source archive passed all 34 Python tests, packaged launcher smoke, Debian package checks, SHA-256 sidecars and same-platform rebuild comparison in the isolated Ubuntu 24.04.5 release VM.
+- The exact Debian 13 amd64 ISO is 1,551,603,712 bytes. Its SHA-256 is `86cd8c90408d74fd0753f25c921eb51902de24af4f7944fbb41421affbe33622`, verified after transfer from the build VM. The image is a local release artifact; public binary distribution requires a separate upload.
+- In a one-vCPU, 4 GiB VirtualBox VM, that ISO booted live and opened a single-tab OptyCore Workspace. A read-only auxiliary test disc provided the test script; no host directory was shared. The live script verified the bundled model and speech assets, workspace, a pending `home.mkdir` proposal, denial of an invalid token and reviewer spoof, one approved folder creation, replay denial, a real llama.cpp planner → writer → reviewer workflow awaiting human approval, and Desktop/CLI use of the same installed-state database.
+- The auxiliary disc was detached before installation. Debian's guided installer completed on the disposable 21 GB `/dev/sda` virtual disk. After the installation ISO was ejected, the VM booted from that disk, accepted the VM test account's login and opened the OptyCore Workspace. The same read-only test script passed on the installed system.
+- On the installed system, `sudo apt-get update -qq` completed, `optycore app-search sl` returned package results, `optycore app-plan sl` simulated the installation, and `sudo optycore app-install sl --confirm` installed `sl` successfully. The action-approval test used an unprivileged home-folder creation and did not grant the agent APT or shell access.
+- A three-request CPU check on the final installed image measured 112.37 ± 0.85 prompt tokens/s and 38.95 ± 0.35 generated tokens/s. This closely matched the separate 0.0.3 VM check but does not establish an improvement. See [benchmarks](BENCHMARKS.md).
+- The 0.0.4 tests did not measure guest GPU compute, real microphone capture, UEFI boot, ARM64, physical hardware, update rollback, a headless Server edition or public ISO download. The Windows-host GPU figures in [benchmarks](BENCHMARKS.md) are not OptyCore guest GPU results.
+
 ## 0.0.3 development release — package, image and local engines
 
 - The updated source archive ran all 30 Python tests in the isolated Ubuntu 24.04.5 release VM. The `.pyz` smoke test, source/package checksums and second-build reproducibility check passed. The 0.0.3 Debian package was built from that archive.

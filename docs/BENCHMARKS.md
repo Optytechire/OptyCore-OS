@@ -11,6 +11,17 @@ The host's AMD Radeon RX 9060 XT was measured with the official [llama.cpp b1313
 
 The generation ratio is about 6.1× for this small benchmark. The [raw summary](../benchmarks/windows-host-rx9060xt-vulkan-qwen05b.json) records the settings and GPU samples. **This ran on Windows, outside the OptyCore VM.** VirtualBox did not expose a compute GPU to the guest, so there is no OptyCore GPU throughput result. The test does not show a whole-system speed gain, quality improvement or performance on larger models.
 
+## Installed OptyCore 0.0.4 CPU check — 2026-12-10
+
+The final installed 0.0.4 ISO used the same bundled llama.cpp `b13132` CPU server, Qwen2.5 0.5B Q4_K_M model, one-vCPU/4 GiB VirtualBox configuration, 201-token prompt and 64-token generation request as the 0.0.3 check below. Prompt caching was disabled and temperature was zero. One warmup preceded three measured requests. The server-reported rates were:
+
+| Workload | 0.0.4 mean ± sample SD | 0.0.4 samples (tokens/s) | 0.0.3 mean ± sample SD |
+| --- | ---: | --- | ---: |
+| Prompt processing | 112.37 ± 0.85 tokens/s | 113.013, 112.678, 111.410 | 112.25 ± 0.47 tokens/s |
+| Token generation | 38.95 ± 0.35 tokens/s | 38.886, 38.641, 39.328 | 39.13 ± 0.69 tokens/s |
+
+The [0.0.4 measurement record](../benchmarks/debian13-installed-v004-qwen05b-cpu.json) preserves the samples. These were separate VM installations and only three requests each. Their small differences do not establish a performance improvement or regression. Neither VM exposed a compute GPU.
+
 ## Installed OptyCore 0.0.3 CPU check — 2026-12-10
 
 The installed Debian 13 image ran its bundled llama.cpp `b13132` CPU server and Qwen2.5 0.5B Q4_K_M model in a VirtualBox VM with one vCPU, 4 GiB RAM and no compute GPU. A local `/completion` request used a 201-token prompt, 64 requested generated tokens, temperature 0 and prompt caching disabled. After one warmup, three identical requests returned these server-reported rates:
