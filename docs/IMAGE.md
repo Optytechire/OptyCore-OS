@@ -1,5 +1,13 @@
 # Debian live image — 0.0.4 development release
 
+## Unreleased boot and desktop candidate
+
+The next image candidate includes a Plymouth OptyCore logo, `quiet splash` boot parameters, a hidden one-second GRUB timeout and a branded LightDM sign-in screen. The default live entry boots without a visible choice. Hold Shift during boot to summon GRUB and choose **Start installer**. The live-session installer launcher was removed after it failed on the tested Debian mirror's older installer kernel. The installed system keeps recovery entries accessible through GRUB. The new shell uses LXPanel and PCManFM for an application menu, taskbar, wallpaper and desktop shortcuts. Firefox opens the local workspace when its server accepts connections, without the previous fixed two-second wait. The model still starts independently in the background. No startup-speed claim is made until timings are measured on the same VM before and after the change.
+
+The files in `image/branding/`, `image/grub-config.cfg`, `image/grub-theme.txt`, `image/grub-installed.cfg`, `image/optycore.plymouth`, `image/optycore.script`, `image/lxpanel-panel`, `image/pcmanfm-desktop.conf` and `image/openbox-autostart` are copied by `image/build.sh`. The Plymouth chroot hook selects the theme and rebuilds initramfs after the image files are present. The corrected candidate passed exact-ISO live boot, guided installation and installed-disk boot in VirtualBox. The commands below still refer to the validated 0.0.4 release until the 0.0.5 candidate is published.
+
+The candidate build writes `dist/optycore-os-0.0.5-boot-desktop-candidate-amd64.iso` in a fresh build directory. It keeps the validated 0.0.4 ISO untouched. Publish only after the candidate passes the full release and VM gates.
+
 ## Base and scope
 
 OptyCore uses Debian 13 Stable (trixie) on amd64. Debian provides the maintained kernel, security archive, APT, live-build and a live installer in one packaging family. Ubuntu 24.04 LTS remains the release-test VM for the standalone package and local-model workflow. Keeping the Python service in a `.deb` also lets it run on an existing Debian or Ubuntu installation without replacing the host OS.

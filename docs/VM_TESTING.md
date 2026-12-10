@@ -1,5 +1,25 @@
 # Virtual-machine validation
 
+## 0.0.5 boot and desktop candidate — exact ISO and installed system
+
+The first complete source archive passed 38 tests, packaged launcher and Debian-package checks, checksums and same-platform rebuild comparison in the Ubuntu 24.04 release VM. Its exact 1,580,632,064-byte ISO had SHA-256 `243e0ee1e719b1026a285404cd8ba67929a082b903fc61d8f9cdf1ac77779001`, verified after transfer. In a one-vCPU, 4 GiB VirtualBox VM using VBoxSVGA, it showed the branded boot splash, booted live, opened the local workspace, responded from the loopback model server, and displayed the panel, shortcuts and **By Optytech** link. The launcher command opened the real company website in the live Firefox session. The normal GRUB menu stayed hidden; holding Shift exposed the live, failsafe and installer choices.
+
+The boot-menu **Start installer** path completed guided installation onto the VM's only disposable 22.5 GB virtual disk. After the ISO was ejected, the installed system booted from that disk, showed the branded LightDM screen, accepted the test-account login, and opened the desktop and workspace. Its home Desktop contained `By-Optytech.desktop` with `Exec=firefox-esr --new-tab https://optytech.com/`. The installed CLI reported version 0.0.5. `systemd-analyze time` reported 15.678 s kernel + 8.951 s userspace = 24.629 s; the live session reported 14.704 s kernel + 8.101 s userspace = 22.806 s. These are individual boot observations, not a matched speed comparison.
+
+The live-session installer launcher failed because the live kernel was `6.12.121+deb13-amd64` while the installer kernel was `6.12.117+deb13-amd64`. The boot-menu installer succeeded with the same ISO. The corrected source omits `debian-installer-launcher` so this failing desktop entry is not advertised, while retaining the boot-menu installer.
+
+The corrected ISO is 1,579,802,624 bytes with SHA-256 `3156b784e2f29a837825c3715e07fc547974d46f3da443933b2592f6370b5b23`, verified in the build VM and after transfer. Its package manifest contains no `debian-installer-launcher`. It booted live and opened the workspace and visible **By Optytech** desktop shortcut. Holding Shift exposed the branded boot menu and **Start installer**. The installer completed guided installation to the same disposable 22.5 GB VirtualBox disk; after optical ejection, the installed system booted, accepted the test account and opened the branded desktop and workspace. The installed CLI and package both reported 0.0.5, the bundled model server responded on loopback, and the launcher command opened `https://optytech.com/` in Firefox. One installed boot reported 14.499 s kernel + 9.107 s userspace = 23.607 s. The exact candidate has not repeated the full installed agent, voice and APT regression suite or measured recovery, UEFI or guest GPU compute.
+
+The first candidate build stopped before ISO creation because the Windows-generated source archive exported the Plymouth hook with CRLF line endings; Linux could not execute its shebang. The source now pins LF for this hook, and a source test checks it. This failure is retained here as a packaging limitation discovered during validation.
+
+A direct retry also failed: live-build had restored a bootstrap-only chroot but retained package-install stage markers, leaving Plymouth and the desktop packages absent. `image/build.sh` now calls `lb clean --all` inside its dedicated candidate build directory before a retry, preserving the package download cache while rebuilding all derived stages. This failure is also retained in the build log.
+
+The first completed candidate ISO reached an initramfs recovery shell in the disposable VirtualBox VM. Its kernel command line had `quiet splash` but omitted `boot=live components`: setting `--bootappend-live` had replaced live-build's defaults. The build script now preserves those required live parameters, and a source regression test checks them. The failed ISO is not a release artifact.
+
+The corrected candidate booted live and opened the local workspace, but its first Desktop screenshot showed an empty bottom panel. The live session log reported that LXPanel could not create a menu item; one-line menu and launcher entries did not retain their values. The panel source now uses multiline entries. Injecting that exact panel file into the live guest and restarting LXPanel showed a working menu, launchers, taskbar and clock. Injecting the new PCManFM icon positions placed shortcuts below the wallpaper title. A final exact-ISO and installed-image retest is still required.
+
+With VirtualBox VMSVGA, the kernel logged a vmwgfx graphics warning and the Plymouth splash was not visible. The same candidate with VBoxSVGA showed the OptyCore logo splash at 30 seconds; the final image gate will use this tested controller and record VMSVGA as a compatibility limitation.
+
 ## 0.0.4 development release — exact ISO and installed system
 
 - The updated source archive passed all 34 Python tests, packaged launcher smoke, Debian package checks, SHA-256 sidecars and same-platform rebuild comparison in the isolated Ubuntu 24.04.5 release VM.

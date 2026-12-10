@@ -1,5 +1,9 @@
 # OptyCore Desktop — 0.0.4 development release
 
+## Unreleased shell changes
+
+The 0.0.5 image candidate adds an OptyCore wallpaper, desktop shortcuts and a bottom panel with an application menu, running-window buttons and quick launchers. The **By Optytech** shortcut and workspace footer open the company website only when clicked. The local workspace still opens in Firefox; it remains a browser window that can be minimised to reveal the desktop. The session starts the panel and file manager immediately, starts the local services in parallel, and opens Firefox when the workspace is listening. These source changes are awaiting a final live and installed VM test and are not present in the validated 0.0.4 ISO.
+
 ## First boot
 
 The Debian 13 amd64 image starts Openbox, a per-user OptyCore task worker, a loopback-only Desktop workspace and a local llama.cpp server. Firefox ESR opens the workspace at `http://127.0.0.1:8767/`. The OptyCore Workspace application entry opens it again after the browser is closed. The chat has no close control inside the page and can be minimised; closing the browser window is still possible.

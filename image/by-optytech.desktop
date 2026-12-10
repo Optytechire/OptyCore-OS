@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=By Optytech
+Comment=Visit the Optytech website
+Exec=firefox-esr --new-tab https://optytech.com/
+Icon=/usr/share/optycore/branding/icon.png
+Terminal=false
+Categories=Network;WebBrowser;

@@ -6,10 +6,11 @@ network-manager
 xorg
 lightdm
 openbox
-tint2
+lxpanel
 pcmanfm
 lxterminal
 firefox-esr
 ffmpeg
 dbus-x11
-debian-installer-launcher
+plymouth
+plymouth-themes

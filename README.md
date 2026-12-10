@@ -8,6 +8,8 @@
 
 **0.0.4 is a development release, not a production-ready distribution.** The amd64 live/installer image is based on Debian 13 Stable; its installable OptyCore package passed the Ubuntu 24.04 LTS VM release gate. The exact 0.0.4 ISO booted live, installed to an isolated VirtualBox disk and rebooted into the workspace. It starts a local workspace with a built-in model, task worker and offline voice transcription. A separate Server image and ARM64 image remain future work.
 
+**0.0.5 image candidate:** The source tree carries an OptyCore boot splash, a hidden one-second normal boot menu, a branded sign-in screen and a conventional desktop with an application menu, taskbar and file shortcuts. The fixed two-second delay before opening the workspace has been removed. A visible **By Optytech** shortcut and workspace link open the [company website](https://optytech.com/) only when selected. The corrected ISO passed the 38-test Ubuntu package gate, live boot, guided installation and installed-disk boot in VirtualBox. Installation starts from the boot menu; the incompatible live-session launcher was removed. The public release remains 0.0.4 until the 0.0.5 candidate is published. See [image build](docs/IMAGE.md) and [VM testing](docs/VM_TESTING.md).
+
 | Area | Available now | Next evidence gate |
 | --- | --- | --- |
 | Agent orchestration | Durable planner → writer → reviewer workflow, event history, cancellation, human artifact approval; 0.0.4 adds permission-scoped home-folder proposals with a separate approval step | Stronger tool isolation, individual reviewer identities and safe retries |

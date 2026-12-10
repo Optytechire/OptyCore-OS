@@ -2,6 +2,18 @@
 
 All notable changes to OptyCore OS are recorded here. This project starts with a development release; compatibility and production readiness are not promised at this stage.
 
+## 0.0.5 Desktop image candidate — unreleased
+
+- Added blue and green OptyCore artwork for the boot splash, sign-in screen and desktop wallpaper.
+- Configured the live and installed GRUB paths to boot the default OptyCore entry after a hidden one-second timeout. The installer and recovery options remain accessible from the boot menu when summoned deliberately.
+- Added a lightweight LXPanel and PCManFM desktop with application menu, taskbar and launchers for the workspace, files, browser and terminal.
+- Removed the fixed two-second login delay; the workspace opens when its loopback service becomes ready while the desktop and local model start in parallel.
+- Added a visible **By Optytech** desktop shortcut, workspace link and welcome-page link to `https://optytech.com/`. The website opens only after a user click.
+- Fixed live boot parameters after the first candidate reached initramfs; corrected LXPanel menu and launcher syntax and positioned shortcuts below the branded wallpaper title.
+- The first exact 1,580,632,064-byte candidate passed 38 Ubuntu VM tests, booted live, installed from the boot menu onto a disposable VirtualBox disk and opened the branded desktop and workspace after login. Its live-session installer launcher failed because the installer kernel was older than the live kernel.
+- Removed that launcher and rebuilt the ISO. The corrected 1,579,802,624-byte image passed its checksum, live boot, guided installation, installed-disk boot, local-model response, CLI and company-website checks in the disposable VM.
+- Recovery, UEFI, guest GPU compute and matched startup-speed comparisons remain untested. No boot-speed claim is made.
+
 ## 0.0.4 development release — 2026-12-10
 
 ### Added

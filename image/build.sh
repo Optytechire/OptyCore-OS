@@ -3,14 +3,15 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-WORK="$ROOT/build/live-image-trixie-apt"
-PACKAGE="$ROOT/dist/optycore-os_0.0.4_all.deb"
+WORK="$ROOT/build/live-image-trixie-boot-desktop"
+PACKAGE="$ROOT/dist/optycore-os_0.0.5_all.deb"
+OUTPUT="$ROOT/dist/optycore-os-0.0.5-boot-desktop-candidate-amd64.iso"
 
 [ "$(id -u)" -eq 0 ] || { echo "Run image/build.sh as root inside a Linux build VM." >&2; exit 2; }
 [ -f "$PACKAGE" ] || { echo "Build the tested Debian package first." >&2; exit 2; }
 (
   cd "$ROOT/dist"
-  sha256sum -c optycore-os_0.0.4_all.deb.sha256 >/dev/null
+  sha256sum -c optycore-os_0.0.5_all.deb.sha256 >/dev/null
 ) || { echo "The OptyCore package checksum failed." >&2; exit 2; }
 command -v lb >/dev/null || { echo "live-build is required." >&2; exit 2; }
 command -v xorriso >/dev/null || { echo "xorriso is required." >&2; exit 2; }
@@ -22,18 +23,31 @@ command -v curl >/dev/null || { echo "curl is required for pinned offline voice 
 
 mkdir -p "$WORK"
 cd "$WORK"
+# A failed hook can leave live-build stage markers while the chroot has been
+# rolled back to bootstrap. Reset derived stages before every retry; keep the
+# downloaded package cache and the separate validated release artifacts.
+if [ -d config ]; then
+  lb clean --all
+fi
 lb config --mode debian --distribution trixie --architectures amd64 \
   --binary-image iso-hybrid --bootloaders "grub-pc grub-efi" --debian-installer live \
   --debian-installer-gui false --archive-areas main --apt-recommends false \
-  --linux-flavours amd64 --iso-volume OPTYCORE_004 \
-  --iso-application "OptyCore OS 0.0.4 development" \
+  --bootappend-live "boot=live components quiet splash" \
+  --linux-flavours amd64 --iso-volume OPTYCORE_BD1 \
+  --iso-application "OptyCore OS boot and desktop candidate" \
   --iso-publisher "Optytech"
 mkdir -p config/package-lists config/packages.chroot config/includes.chroot/usr/share/optycore \
   config/includes.chroot/etc/skel/.config/openbox config/includes.chroot/etc/firefox/policies \
   config/includes.chroot/etc/apt/sources.list.d config/includes.installer \
   config/includes.chroot/usr/lib/optycore/voice config/includes.chroot/usr/share/optycore/models \
   config/includes.chroot/usr/share/doc/optycore-os config/includes.chroot/usr/lib/optycore/inference \
-  config/includes.chroot/usr/share/applications
+  config/includes.chroot/usr/share/applications config/includes.chroot/usr/share/optycore/branding \
+  config/includes.chroot/usr/share/plymouth/themes/optycore \
+  config/includes.chroot/etc/skel/.config/pcmanfm/optycore \
+  config/includes.chroot/etc/skel/.config/lxpanel/optycore/panels \
+  config/includes.chroot/etc/skel/Desktop config/includes.chroot/etc/lightdm \
+  config/includes.chroot/etc/default/grub.d config/bootloaders/grub-pc config/hooks/live
+mkdir -p config/bootloaders/grub-pc/live-theme
 
 # Pin and verify the offline multilingual speech runner and weights before including them.
 VENDOR="$ROOT/build/vendor"
@@ -78,6 +92,26 @@ cp "$ROOT/README.md" config/includes.chroot/usr/share/optycore/README.md
 cp "$ROOT/image/welcome.html" config/includes.chroot/usr/share/optycore/welcome.html
 cp "$ROOT/image/openbox-autostart" config/includes.chroot/etc/skel/.config/openbox/autostart
 cp "$ROOT/image/optycore-workspace.desktop" config/includes.chroot/usr/share/applications/
+cp "$ROOT/image/optycore-workspace.desktop" config/includes.chroot/etc/skel/Desktop/
+cp "$ROOT/image/by-optytech.desktop" config/includes.chroot/etc/skel/Desktop/By-Optytech.desktop
+cp "$ROOT/image/desktop-files.desktop" config/includes.chroot/etc/skel/Desktop/Files.desktop
+cp "$ROOT/image/desktop-browser.desktop" config/includes.chroot/etc/skel/Desktop/Web-Browser.desktop
+cp "$ROOT/image/desktop-terminal.desktop" config/includes.chroot/etc/skel/Desktop/Terminal.desktop
+chmod 755 config/includes.chroot/etc/skel/Desktop/*.desktop
+cp "$ROOT/image/lxpanel-panel" config/includes.chroot/etc/skel/.config/lxpanel/optycore/panels/panel
+cp "$ROOT/image/pcmanfm-desktop.conf" config/includes.chroot/etc/skel/.config/pcmanfm/optycore/desktop-items-0.conf
+cp "$ROOT/image/lightdm-gtk-greeter.conf" config/includes.chroot/etc/lightdm/lightdm-gtk-greeter.conf
+cp "$ROOT/image/grub-installed.cfg" config/includes.chroot/etc/default/grub.d/50-optycore.cfg
+cp "$ROOT/image/grub-config.cfg" config/bootloaders/grub-pc/config.cfg
+cp "$ROOT/image/grub-theme.txt" config/bootloaders/grub-pc/live-theme/theme.txt
+cp "$ROOT/image/branding/grub-splash.png" config/bootloaders/grub-pc/splash.png
+cp "$ROOT/image/optycore.plymouth" "$ROOT/image/optycore.script" \
+  config/includes.chroot/usr/share/plymouth/themes/optycore/
+cp "$ROOT/image/branding/boot-logo.png" config/includes.chroot/usr/share/plymouth/themes/optycore/
+cp "$ROOT/image/branding/wallpaper.png" "$ROOT/image/branding/icon.png" \
+  config/includes.chroot/usr/share/optycore/branding/
+cp "$ROOT/image/plymouth.hook.chroot" config/hooks/live/010-optycore-plymouth.hook.chroot
+chmod 755 config/hooks/live/010-optycore-plymouth.hook.chroot
 cp "$ROOT/image/firefox-policies.json" config/includes.chroot/etc/firefox/policies/policies.json
 cp "$ROOT/image/debian.sources" config/includes.chroot/etc/apt/sources.list.d/optycore.sources
 cp "$ROOT/image/preseed.cfg" config/includes.installer/preseed.cfg
@@ -85,11 +119,11 @@ lb build
 
 ISO=$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)
 [ -n "$ISO" ] || { echo "live-build did not produce an ISO." >&2; exit 1; }
-cp "$ISO" "$ROOT/dist/optycore-os-0.0.4-live-amd64.iso"
-SIZE=$(stat -c %s "$ROOT/dist/optycore-os-0.0.4-live-amd64.iso")
+cp "$ISO" "$OUTPUT"
+SIZE=$(stat -c %s "$OUTPUT")
 [ "$SIZE" -lt 2147483648 ] || { echo "ISO exceeds GitHub's 2 GiB release-asset limit." >&2; exit 1; }
 (
   cd "$ROOT/dist"
-  sha256sum optycore-os-0.0.4-live-amd64.iso > optycore-os-0.0.4-live-amd64.iso.sha256
+  sha256sum "$(basename "$OUTPUT")" > "$(basename "$OUTPUT").sha256"
 )
-du -h "$ROOT/dist/optycore-os-0.0.4-live-amd64.iso"
+du -h "$OUTPUT"
