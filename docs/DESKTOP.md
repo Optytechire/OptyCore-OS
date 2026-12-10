@@ -24,6 +24,8 @@ The standalone `.deb` supplies the workspace code but does not bundle model weig
 
 The workspace checks a random token in each API request, accepts only loopback Host headers and rejects cross-origin requests. It is a single-user local session, not a multi-user account system. The model endpoint is also loopback only. Direct access from another machine is unsupported.
 
+The Desktop uses `$HOME/.local/share/optycore/state.sqlite3`. To inspect its tasks from a terminal, run `optycore --db "$HOME/.local/share/optycore/state.sqlite3" tasks`; the bare CLI command currently uses a separate default database. Firefox may also reopen a session-restore tab after a reboot, alongside the workspace tab. Both are known usability issues for the next image revision.
+
 Firefox ESR is the default browser because the local panel works in the tested VM. The offline audio upload and transcription path passed with a sample recording; live microphone capture still needs a device test. [Servo](https://doc.servo.org/) is a Rust web engine worth evaluating for a future optional browser, but its integration and site compatibility have not passed this release gate. No Servo package is included.
 
 The installed Windows Nexo Studio package lists Word, PDF, Photo, Sound and other studios, but this project does not contain their Linux source or a tested port. No Nexo binary or proprietary data is copied into OptyCore. Native document, image and audio tools can be developed after selecting concrete components, checking their source/licences and defining Linux tests.

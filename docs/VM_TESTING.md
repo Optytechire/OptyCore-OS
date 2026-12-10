@@ -17,6 +17,14 @@
 - The first 0.0.3 candidate installed but did not configure online package sources. It was not published. The corrected ISO adds Debian Deb822 sources and an installer preseed, and passed the installed-system APT gate above.
 - Evidence screenshots are kept in the project outputs directory. BIOS boot on this VM, one local model and the sample audio path are validated. UEFI, physical hardware, ARM64, guest GPU compute, microphone capture, rollback and recovery are separate gates.
 
+### Follow-up installed-system checks
+
+- After a clean shutdown and reboot from the virtual disk, the workspace reopened and the installed `sl` package remained present. The same read-only test disc passed package/assets, local chat and folder actions, offline sample transcription, and a real planner → writer → reviewer task awaiting approval on the installed system.
+- After another reboot, the folder created through Opty chat and the pending task remained in the user's home directory and Desktop SQLite database. A second local llama.cpp agent registered, answered a prompt and appeared beside Opty in the workspace. Its chat history was visible after refresh.
+- On the installed system, both the workspace and model server listened only on `127.0.0.1`. An API request without a token returned HTTP 401; a request with an untrusted Origin returned HTTP 403.
+- A three-request CPU check on the installed image measured 112.25 ± 0.47 prompt tokens/s and 39.13 ± 0.69 generated tokens/s through the bundled model server. See [benchmarks](BENCHMARKS.md). A single idle snapshot showed about 3.0 GiB available in the 4 GiB VM and about 628 MiB resident memory for the model server. These observations are not a system performance claim.
+- Two usability issues remain: `optycore tasks` without `--db` uses the standalone CLI database rather than the Desktop database, and Firefox may show a session-restore tab beside the workspace after reboot. Use `optycore --db "$HOME/.local/share/optycore/state.sqlite3" tasks` for Desktop tasks. Neither issue prevented the workflow or persistence checks.
+
 ## Host and isolation
 
 The development host has an AMD Ryzen 5 7600X with 6 cores and 12 logical threads, approximately 31 GB of RAM, hardware virtualization enabled in firmware, and an AMD Radeon RX 9060 XT. VirtualBox 7.2.6 is installed. No host partition or personal directory is attached to the OptyCore VM. Its virtual disk, configuration, SSH key, and cloud-init seed remain in a Git-ignored work directory on E:. Clipboard, drag-and-drop, and shared folders are disabled.
