@@ -1,6 +1,6 @@
 # Development roadmap
 
-Version 0.0.1 is the first published Linux user-space foundation. Version 0.0.2 adds a tested model and workflow slice. Each subsequent feature requires an isolated VM test and a documented limitation before release.
+Version 0.0.1 is the first published Linux user-space foundation. Version 0.0.2 adds a tested model and workflow slice. Version 0.0.3 is a Desktop candidate awaiting its own image tests. Each feature requires an isolated VM test and a documented limitation before release.
 
 ## Phase 1 — Local Linux foundation (implemented)
 
@@ -30,10 +30,14 @@ GGUF v3 metadata registration, Linux host inventory, conservative CPU memory est
 
 ## Phase 7 — Desktop and Server editions
 
-Build a minimal Desktop interface for local human review and a headless Server edition for managed workloads. Both editions must share the same policy and audit model. Acceptance: each edition boots from a reproducible Linux image, recovers from interrupted updates, and passes its own hardware and accessibility tests.
+The 0.0.3 candidate adds a local workspace with chat, live tasks, agents, home files, application previews, hardware view and offline microphone transcription. Its live/installed ISO gate remains pending. Next: a native windowed chat that survives browser closure, accessible keyboard and screen-reader testing, a headless Server edition, secure Desktop-to-Server connection and update recovery. Both editions must share policy and audit rules. Acceptance: each edition boots from a reproducible Linux image, recovers from interrupted updates, and passes hardware and accessibility tests.
 
 ## Phase 8 — Easy application installation
 
-Version 0.0.2 adds APT search, installation preview and explicitly confirmed root-only installation on Ubuntu/Debian. Next create a graphical catalogue backed by a narrowly scoped privileged service, with package source, dependency and disk impact visible before approval. Agents must never gain implicit install rights. Acceptance: a human can install and remove a named package in a fresh VM while an unprivileged or unauthenticated request is rejected.
+Version 0.0.2 adds APT search, installation preview and explicitly confirmed root-only installation on Ubuntu/Debian. The 0.0.3 candidate exposes search and preview in the workspace. Next create a narrowly scoped privileged service with package source, dependency and disk impact visible before approval. Agents must never gain implicit install rights. Acceptance: a human can install and remove a named package in a fresh VM while an unprivileged or unauthenticated request is rejected.
+
+## Phase 9 — Native creative tools and browser options
+
+Identify selected Nexo Studio components by source, licence and Linux compatibility before porting them; the installed Windows package alone is not a Linux source tree. Start with a native document or file tool and preserve third-party notices. Evaluate the Rust-based Servo browser as an optional component only after security, site compatibility, accessibility and update tests. Firefox ESR remains the validated image browser for now.
 
 This roadmap is a sequence of evidence gates, not a delivery schedule. The first amd64 Desktop development ISO passed a VirtualBox boot and install test; a headless Server image, ARM64 image, production readiness and measured optimisation remain separate gates.

@@ -6,11 +6,14 @@ import hmac
 import json
 import os
 import re
+import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.resources import files
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .workflow import approve, cancel, detail, list_tasks, submit
+from .desktop import add_agent, agents, history, list_folder, make_folder, send_message
 
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -46,12 +49,15 @@ $('submit').onclick=async()=>{try{const body={instruction:$('instruction').value
 setInterval(refresh,2000);
 </script></body></html>"""
 
+# The bundled HTML replaces the original 0.0.2 operator page in the Desktop image.
+PAGE = files("optycore").joinpath("desktop.html").read_text(encoding="utf-8")
+
 
 def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
     if not 0 <= port <= 65535:
         raise ValueError("Port must be 0–65535.")
-    if len(token) < 32:
-        raise ValueError("Operator token must contain at least 32 characters.")
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", token):
+        raise ValueError("Operator token must be 32–256 URL-safe characters.")
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
@@ -68,14 +74,31 @@ def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
             self.end_headers()
             self.wfile.write(raw)
 
+        def _host_ok(self) -> bool:
+            allowed = (f"127.0.0.1:{self.server.server_port}",
+                       f"localhost:{self.server.server_port}")
+            if self.headers.get("Host", "") in allowed:
+                return True
+            self._json(403, {"error": "Only loopback host names are accepted."})
+            return False
+
         def _auth(self) -> bool:
             value = self.headers.get("Authorization", "")
-            if hmac.compare_digest(value, "Bearer " + token):
+            local = self.headers.get("X-Optycore-Token", "")
+            origin = self.headers.get("Origin", "")
+            allowed = (f"http://127.0.0.1:{self.server.server_port}",
+                       f"http://localhost:{self.server.server_port}")
+            if origin and origin not in allowed:
+                self._json(403, {"error": "Cross-origin requests are blocked."})
+                return False
+            if hmac.compare_digest(value, "Bearer " + token) or hmac.compare_digest(local, token):
                 return True
             self._json(401, {"error": "Operator token required."})
             return False
 
         def _body(self) -> dict:
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                raise ValueError("JSON content type is required.")
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= 64 * 1024:
                 raise ValueError("JSON request must be 1–65,536 bytes.")
@@ -85,21 +108,56 @@ def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
             return data
 
         def do_GET(self):
+            if not self._host_ok():
+                return
             route = urlsplit(self.path)
             if route.path == "/" and not route.query:
-                raw = PAGE.encode("utf-8")
+                raw = PAGE.replace("'__OPTYCORE_TOKEN__'", json.dumps(token)).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Cache-Control", "no-store")
-                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'")
+                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("X-Frame-Options", "DENY")
                 self.send_header("Content-Length", str(len(raw)))
                 self.end_headers()
                 self.wfile.write(raw)
                 return
             if not self._auth():
                 return
+            if route.path in ("/api/files", "/api/apps/search", "/api/apps/plan"):
+                try:
+                    query = parse_qs(route.query, strict_parsing=True)
+                    if route.path == "/api/files" and set(query) == {"path"}:
+                        self._json(200, list_folder(Path.home(), query["path"][0]))
+                    elif route.path == "/api/apps/search" and set(query) == {"q"}:
+                        from .apps import search
+                        self._json(200, {"packages": search(query["q"][0])})
+                    elif route.path == "/api/apps/plan" and set(query) == {"package"}:
+                        from .apps import plan
+                        self._json(200, {"plan": plan(query["package"][0])})
+                    else:
+                        raise ValueError("Invalid query.")
+                except (ValueError, KeyError) as exc:
+                    self._json(400, {"error": str(exc)})
+                return
             if route.query:
                 self._json(400, {"error": "Query strings are not supported."})
+                return
+            if route.path == "/api/agents":
+                self._json(200, {"agents": agents(path)})
+                return
+            if route.path == "/api/chat":
+                self._json(200, {"messages": history(path)})
+                return
+            if route.path == "/api/hardware":
+                from .hardware import inventory
+                self._json(200, {"hardware": inventory(path.parent)})
+                return
+            if route.path == "/api/voice":
+                from .voice import available
+                self._json(200, {"available": available(), "offline": True,
+                                 "languages": "multilingual" if available() else None})
                 return
             if route.path == "/api/tasks":
                 self._json(200, {"tasks": list_tasks(path)})
@@ -112,13 +170,32 @@ def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
             self._json(404, {"error": "Not found."})
 
         def do_POST(self):
+            if not self._host_ok():
+                return
             if not self._auth():
                 return
             try:
                 route = urlsplit(self.path)
                 if route.query:
                     raise ValueError("Query strings are not supported.")
+                if route.path == "/api/voice":
+                    from .voice import transcribe
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if not 128 <= length <= 8 * 1024 * 1024:
+                        raise ValueError("Voice recording must be 128 bytes–8 MiB.")
+                    self._json(200, {"text": transcribe(self.rfile.read(length),
+                                                       self.headers.get("Content-Type", ""))})
+                    return
                 data = self._body()
+                if route.path == "/api/agents":
+                    self._json(201, add_agent(path, data))
+                    return
+                if route.path == "/api/chat":
+                    self._json(200, send_message(path, data.get("text"), data.get("agent", "opty")))
+                    return
+                if route.path == "/api/folders":
+                    self._json(201, make_folder(Path.home(), data.get("path", "."), data.get("name")))
+                    return
                 if route.path == "/api/tasks":
                     task_id = submit(path, data.get("instruction"), provider_kind=data.get("provider_kind"),
                                      endpoint=data.get("endpoint", ""), model=data.get("model"),
@@ -137,6 +214,17 @@ def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
                 self._json(400, {"error": str(exc)})
 
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def serve_desktop(path: Path, port: int = 8767) -> None:
+    if not 1 <= port <= 65535:
+        raise ValueError("Port must be 1–65535.")
+    server = create_server(path, port, secrets.token_urlsafe(32))
+    print(f"OptyCore Desktop: http://127.0.0.1:{port}/", flush=True)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
 
 
 def serve(path: Path, port: int = 8766, token_env: str = "OPTYCORE_OPERATOR_TOKEN") -> None:

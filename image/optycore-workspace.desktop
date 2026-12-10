@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OptyCore Workspace
+Comment=Open the local agent and human supervision workspace
+Exec=firefox-esr --new-window http://127.0.0.1:8767/
+Icon=applications-development
+Terminal=false
+Categories=System;Utility;

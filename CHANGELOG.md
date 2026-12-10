@@ -2,6 +2,25 @@
 
 All notable changes to OptyCore OS are recorded here. This project starts with a development release; compatibility and production readiness are not promised at this stage.
 
+## 0.0.3 development release — 2026-12-10
+
+### Added
+
+- Local Desktop workspace with overview, live task timeline, fixed minimisable chat, agent setup, home-folder browser, application search/preview and hardware view.
+- Built-in Opty agent with explicit file, app and task commands; the image bundles a pinned Qwen2.5 0.5B Q4_K_M model and llama.cpp CPU runner for offline chat.
+- Separate local inference, task worker and workspace processes started at Desktop login.
+- Offline microphone transcription using FFmpeg, whisper.cpp and a pinned multilingual tiny model; recognised text is reviewed in chat before submission.
+- Same-host RX 9060 XT Vulkan benchmark alongside a CPU run with the same model and llama.cpp build. This measures the Windows host, not OptyCore inside VirtualBox.
+- Desktop API boundary tests for authentication, cross-origin rejection, file confinement, agent registration and speech input validation.
+- The exact 1,551,595,520-byte ISO passed a live VirtualBox boot, offline model/chat/voice/workflow checks, guided installation to a disposable disk, installed-disk boot, `apt update`, package search/preview and confirmed installation of `sl`.
+
+### Limitations
+
+- VM validation covers BIOS boot on one amd64 VirtualBox configuration. UEFI, physical hardware, ARM64, GPU compute inside the guest, recovery and update rollback remain untested.
+- The chat is fixed within the workspace, not a system-level window that survives closing the browser. The default 0.5B model cannot perform arbitrary tasks.
+- Graphical APT installation still stops at a plan; root confirmation is required in a terminal. Custom agents cannot execute tools, and the three-step workflow uses one model per task.
+- No Nexo Studio binaries were ported and no Rust-engine browser is bundled. The standalone `.deb` does not include model or speech assets.
+
 ## 0.0.2 — 2026-12-09
 
 ### Added

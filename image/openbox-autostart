@@ -1,4 +1,16 @@
 #!/bin/sh
 # The live user is created from /etc/skel by Debian's user-setup at boot.
+umask 077
 xsetroot -solid '#081d3b' &
-firefox-esr --new-window file:///usr/share/optycore/welcome.html &
+mkdir -p "$HOME/.local/share/optycore"
+state="$HOME/.local/share/optycore/state.sqlite3"
+threads=$(nproc)
+[ "$threads" -le 4 ] || threads=4
+LD_LIBRARY_PATH=/usr/lib/optycore/inference /usr/lib/optycore/inference/llama-server \
+  --model /usr/share/optycore/models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --alias opty-core-default --host 127.0.0.1 --port 8080 \
+  --ctx-size 2048 --threads "$threads" --n-gpu-layers 0 --no-webui >/dev/null 2>&1 &
+optycore --db "$state" task-worker >/dev/null 2>&1 &
+optycore --db "$state" desktop-serve >/dev/null 2>&1 &
+sleep 2
+firefox-esr --new-window http://127.0.0.1:8767/ &

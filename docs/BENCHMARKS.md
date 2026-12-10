@@ -1,5 +1,16 @@
 # CPU inference benchmark — 0.0.2 development VM
 
+## Windows host GPU check — 2026-12-10
+
+The host's AMD Radeon RX 9060 XT was measured with the official [llama.cpp b13132 Vulkan build](https://github.com/ggml-org/llama.cpp/releases/tag/b13132) and the official [Qwen2.5 0.5B Instruct Q4_K_M GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF). Archive SHA-256: `19059082b3e4d7bc300a0283c15238fb0e3050d366195a4d1248df429b3c33fa`; model SHA-256: `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`. Both runs used 128 prompt tokens, 128 generated tokens, three repetitions and four CPU threads. The GPU run selected `Vulkan0` and 99 offload layers; the CPU run used zero GPU layers on the same host and runner.
+
+| Workload | RX 9060 XT Vulkan mean ± SD | Same-host CPU mean ± SD |
+| --- | ---: | ---: |
+| Prompt processing | 11,628.08 ± 336.17 tokens/s | 1,915.40 ± 13.40 tokens/s |
+| Token generation | 396.70 ± 29.01 tokens/s | 64.79 ± 16.65 tokens/s |
+
+The generation ratio is about 6.1× for this small benchmark. The [raw summary](../benchmarks/windows-host-rx9060xt-vulkan-qwen05b.json) records the settings and GPU samples. **This ran on Windows, outside the OptyCore VM.** VirtualBox did not expose a compute GPU to the guest, so there is no OptyCore GPU throughput result. The test does not show a whole-system speed gain, quality improvement or performance on larger models.
+
 ## Method
 
 The Ubuntu 24.04.5 LTS release VM used one virtual CPU, 4 GiB RAM and no GPU passthrough. The model was Qwen2.5 0.5B Instruct GGUF Q4_K_M, 491,400,032 bytes, from the official Qwen repository at revision `9217f5db79a29953eb74d5343926648285ec7e67` (SHA-256 `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`). The runner was the official llama.cpp Ubuntu x64 CPU binary from release `b13115` (archive SHA-256 `362cda9b3b237f76df98ab086a7e021decb1528387cbc64fc9a77f923b6e9b24`). Neither binary is distributed with OptyCore.

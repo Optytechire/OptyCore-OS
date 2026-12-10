@@ -1,5 +1,22 @@
 # Virtual-machine validation
 
+## 0.0.3 development release — package, image and local engines
+
+- The updated source archive ran all 30 Python tests in the isolated Ubuntu 24.04.5 release VM. The `.pyz` smoke test, source/package checksums and second-build reproducibility check passed. The 0.0.3 Debian package was built from that archive.
+- The pinned llama.cpp `b13132` Ubuntu x64 CPU binary loaded the Qwen2.5 0.5B Q4_K_M model on VM loopback. The built-in Opty chat returned a greeting; `/task` completed planner, writer and reviewer inference and reached `awaiting_approval` without executing tools.
+- The pinned multilingual whisper.cpp `b5907` runner and tiny model transcribed the upstream JFK sample WAV in the Ubuntu VM. In the exact corrected live ISO, a test recording passed FFmpeg conversion, offline transcription and insertion into the local chat path. Physical microphone capture remains untested.
+- The RX 9060 XT Vulkan benchmark ran on the Windows host, outside this VM; see [benchmarks](BENCHMARKS.md). The VM has no compute GPU passthrough.
+
+## 0.0.3 corrected Debian 13 amd64 image
+
+- The corrected 1,551,595,520-byte ISO has SHA-256 `0168847c38762ca620ef16747762901acd85a19986b751882b28c1d97df74ab0`. The SHA-256 matched after transfer from the Ubuntu build VM to the Windows host.
+- The exact file booted in an isolated VirtualBox VM with one vCPU, 4 GiB RAM and a 21 GB disposable virtual disk. The Openbox session opened the OptyCore Workspace without a remote account. A read-only auxiliary test disc supplied only a test script and sample audio.
+- The live self-test passed package and offline assets, local model chat and agent actions, home-folder creation, FFmpeg/whisper.cpp transcription, and a persisted planner → writer → reviewer task awaiting human approval.
+- The auxiliary disc was detached before installation. Debian's guided installer completed on the VM's only disk, `/dev/sda`. After detaching the installation ISO, the VM booted its installed system, accepted the test user's login and opened the OptyCore Workspace.
+- The installed system reported `optycore 0.0.3`, active `lightdm`, the bundled model and runner, and a healthy local llama.cpp server. Its CD-ROM source was disabled and its signed Debian Stable, updates and security sources were present. `sudo apt update` completed without errors. `optycore app-search abiword` found a package, `optycore app-plan abiword` completed, and `sudo optycore app-install sl --confirm` installed `sl` successfully in the VM.
+- The first 0.0.3 candidate installed but did not configure online package sources. It was not published. The corrected ISO adds Debian Deb822 sources and an installer preseed, and passed the installed-system APT gate above.
+- Evidence screenshots are kept in the project outputs directory. BIOS boot on this VM, one local model and the sample audio path are validated. UEFI, physical hardware, ARM64, guest GPU compute, microphone capture, rollback and recovery are separate gates.
+
 ## Host and isolation
 
 The development host has an AMD Ryzen 5 7600X with 6 cores and 12 logical threads, approximately 31 GB of RAM, hardware virtualization enabled in firmware, and an AMD Radeon RX 9060 XT. VirtualBox 7.2.6 is installed. No host partition or personal directory is attached to the OptyCore VM. Its virtual disk, configuration, SSH key, and cloud-init seed remain in a Git-ignored work directory on E:. Clipboard, drag-and-drop, and shared folders are disabled.

@@ -6,6 +6,9 @@
 *.toml text eol=lf
 *.svg text eol=lf
 *.html text eol=lf
+*.desktop text eol=lf
+*.cfg text eol=lf
+*.sources text eol=lf
 LICENSE text eol=lf
 image/*.list text eol=lf
 image/*.txt text eol=lf

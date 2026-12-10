@@ -126,6 +126,8 @@ def build_parser() -> argparse.ArgumentParser:
     control = commands.add_parser("control-serve", help="Serve authenticated control API on loopback.")
     control.add_argument("--port", type=int, default=8766)
     control.add_argument("--token-env", default="OPTYCORE_OPERATOR_TOKEN")
+    desktop = commands.add_parser("desktop-serve", help="Serve the local Desktop workspace.")
+    desktop.add_argument("--port", type=int, default=8767)
     app_search = commands.add_parser("app-search", help="Search Ubuntu/Debian application packages.")
     app_search.add_argument("query")
     app_plan = commands.add_parser("app-plan", help="Preview an APT package installation.")
@@ -278,6 +280,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "control-serve":
             from .control import serve
             serve(args.db, args.port, args.token_env)
+        elif args.command == "desktop-serve":
+            from .control import serve_desktop
+            serve_desktop(args.db, args.port)
         elif args.command == "app-search":
             from .apps import search
             print(json.dumps({"applications": search(args.query)}, indent=2))

@@ -1,0 +1,18 @@
+{
+  "status": "measured_on_windows_host_not_in_optycore_vm",
+  "date_utc": "2026-12-10",
+  "host_cpu": "AMD Ryzen 5 7600X",
+  "gpu": "AMD Radeon RX 9060 XT",
+  "backend": "Vulkan",
+  "runner": "llama.cpp b13132 (build commit 756aea708)",
+  "runner_archive_sha256": "19059082b3e4d7bc300a0283c15238fb0e3050d366195a4d1248df429b3c33fa",
+  "model": "Qwen2.5-0.5B-Instruct-GGUF q4_k_m",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "settings": {"prompt_tokens": 128, "generation_tokens": 128, "repetitions": 3, "cpu_threads": 4, "gpu_layers": 99, "device": "Vulkan0"},
+  "gpu_prompt_tokens_per_second": {"mean": 11628.082799, "standard_deviation": 336.172330, "samples": [11275.6, 11663.4, 11945.2]},
+  "gpu_generation_tokens_per_second": {"mean": 396.702383, "standard_deviation": 29.005101, "samples": [377.888, 382.113, 430.106]},
+  "same_host_cpu_prompt_tokens_per_second": {"mean": 1915.398447, "standard_deviation": 13.404844},
+  "same_host_cpu_generation_tokens_per_second": {"mean": 64.790418, "standard_deviation": 16.650789},
+  "same_host_generation_ratio": 6.123,
+  "limitations": ["Windows host measurement, not an OptyCore VM GPU result", "Small model and short prompts only", "No quality or whole-system performance claim", "CPU comparison used zero GPU layers on the same host and runner"]
+}
