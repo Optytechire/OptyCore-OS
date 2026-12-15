@@ -1,4 +1,0 @@
-#!/bin/sh
-set -eu
-plymouth-set-default-theme optycore
-update-initramfs -u -k all

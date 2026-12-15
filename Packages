@@ -1,0 +1,16 @@
+Package: optycore-os
+Architecture: all
+Version: 0.0.8
+Priority: optional
+Section: utils
+Maintainer: Optytech <geral@opitytech.com>
+Depends: apt, python3 (>= 3.12)
+Filename: pool/optycore-os_0.0.8_all.deb
+Size: 65792
+MD5sum: aedc217e33ee835faa6c99e00c1424f0
+SHA1: c0fa025eb866ce008bb4ca87e2a07ab987086012
+SHA256: 34f80c4cdf70d0ab25f978f6cc7022bf98559d9b51ee149b773951779642447e
+SHA512: 5384779ba21144c4bd9c8b4bc69b12a7984ab34b80f74c4c8090aab1630949b32d9f53a4cd4df3fba7f6bab7dfd6186dcad6b30a788d7d5455ecb8adb5c67206
+Description: Local Linux foundation for AI agents with human oversight
+ OptyCore supplies model metadata, bounded agent workflows and an operator panel.
+

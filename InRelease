@@ -1,0 +1,27 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64 all
+Date: Tue, 15 Dec 2026 06:34:53 +0000
+Description: OptyCore OS reviewed releases
+Label: OptyCore OS
+Origin: Optytech
+MD5Sum:
+ 9248aba779ad7fb277e407404dc1227e              668 Packages
+ 40629db5b3a44b5dc82315609c5270cc              489 Packages.gz
+SHA1:
+ b84be43a6297040783dda12bad8714b0837caf3e              668 Packages
+ 07d76d30986888ac8b6ffcda4a9ff004372d9fa7              489 Packages.gz
+SHA256:
+ e0e7c48661ca51a3df420349e86f807c7d2ffa960d39255071433e7e121de811              668 Packages
+ 97726ccf70a183fef9ce0bdf95593a129ad4359e94ff41ed70cda5087e953efc              489 Packages.gz
+SHA512:
+ 00fa1ea6d05615cc0c1242bb22ea75246b59e6d59355f1486f86c9ff56c80984b332cde86eb291c1c328da2e4d668f495b31c8ff3b7d7f550522a499c50be97a              668 Packages
+ 617d1b20be0401a00868791d29a83e14387de80aa6b7ba7c9b157248d82c0fcd16bc525754c0b0783896f21d9c76b74690b6f3770d64d4fbe8e94831b7a8ef7e              489 Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQT9/s1UJ+7hwOa/9eLfXVbm//jyDwUCayDfjQAKCRDfXVbm//jy
+D+t6AQCEsPlvJuy+sMQ6mhWXhUQdn1XR+ymqd4vxDU53fnlJVQD+L+jNRGDvvIme
+XU9mPzMEgcSn8RoPIiUlpya6zk6i8Qo=
+=Khpk
+-----END PGP SIGNATURE-----
