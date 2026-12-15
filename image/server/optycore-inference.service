@@ -1,0 +1,21 @@
+[Unit]
+Description=OptyCore local inference
+After=local-fs.target
+ConditionPathExists=/usr/share/optycore/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=optycore-inference
+Environment=HOME=/var/lib/optycore-inference
+SupplementaryGroups=render video
+ExecStart=/usr/bin/optycore inference-serve --backend auto
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
