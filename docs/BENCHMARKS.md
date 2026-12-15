@@ -1,5 +1,7 @@
 # AI inference benchmarks
 
+[Linux CPU and AMD Radeon validation, 15 December 2026](inference-validation-2026-12-15.md)
+
 ## Windows host GPU check — 2026-12-10
 
 The host's AMD Radeon RX 9060 XT was measured with the official [llama.cpp b13132 Vulkan build](https://github.com/ggml-org/llama.cpp/releases/tag/b13132) and the official [Qwen2.5 0.5B Instruct Q4_K_M GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF). Archive SHA-256: `19059082b3e4d7bc300a0283c15238fb0e3050d366195a4d1248df429b3c33fa`; model SHA-256: `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`. Both runs used 128 prompt tokens, 128 generated tokens, three repetitions and four CPU threads. The GPU run selected `Vulkan0` and 99 offload layers; the CPU run used zero GPU layers on the same host and runner.

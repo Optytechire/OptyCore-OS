@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-15",
+  "os": "Debian 13 under WSL2",
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "cpu": "AMD Ryzen 5 7600X",
+  "gpu": "AMD Radeon RX 9060 XT",
+  "gpu_device": "ROCm0",
+  "gpu_runtime": "ROCm 10.0",
+  "runner": "llama.cpp b13132",
+  "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "launcher_sha256": "99c76a0dc5e9cc28f2cc2b1a9f2db4161184227c1eba820a5fcf0cc66f9cd36c",
+  "debian_package_sha256": "3a7951a56191897ce05a411d6a32157ac6e79edc69ae62215c0df5f5f37ca85a",
+  "context_tokens": 4096,
+  "generation_threads": 4,
+  "prompt_threads": 12,
+  "results": [
+    {
+      "placement": "CPU only, before",
+      "gpu_layers": 0,
+      "prompt_tokens": 472,
+      "generated_tokens": 128,
+      "warmup_requests": 1,
+      "mean_generated_tokens_per_second": 85.33311492852249,
+      "sample_sd_generated_tokens_per_second": 1.0521865227994138,
+      "samples": [
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 86.61982830176711
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 85.49223669905722
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 85.15568739414209
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 84.06470731912353
+        }
+      ]
+    },
+    {
+      "placement": "CPU and ROCm, 12 GPU layers",
+      "gpu_layers": 12,
+      "prompt_tokens": 472,
+      "generated_tokens": 128,
+      "warmup_requests": 1,
+      "mean_generated_tokens_per_second": 119.39595900585164,
+      "sample_sd_generated_tokens_per_second": 3.9235721422316376,
+      "samples": [
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 113.6319916109169
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 120.98521979775464
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 122.41070043017241
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 120.55592418456258
+        }
+      ]
+    },
+    {
+      "placement": "Full ROCm offload",
+      "gpu_layers": "all",
+      "prompt_tokens": 472,
+      "generated_tokens": 128,
+      "warmup_requests": 1,
+      "mean_generated_tokens_per_second": 241.20025144202523,
+      "sample_sd_generated_tokens_per_second": 17.722675358421746,
+      "samples": [
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 214.69929419720214
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 248.57363749351654
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 249.606427660323
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 251.92164641705926
+        }
+      ]
+    },
+    {
+      "placement": "CPU only, after",
+      "gpu_layers": 0,
+      "prompt_tokens": 472,
+      "generated_tokens": 128,
+      "warmup_requests": 1,
+      "mean_generated_tokens_per_second": 85.59404464044032,
+      "sample_sd_generated_tokens_per_second": 0.7218227921072842,
+      "samples": [
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 86.21157814706203
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 84.65949882909915
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 86.11179480711975
+        },
+        {
+          "prompt_tokens": 472,
+          "generated_tokens": 128,
+          "generated_tokens_per_second": 85.39330677848035
+        }
+      ]
+    }
+  ]
+}
