@@ -19,7 +19,7 @@ from optycore.control import create_server
 from optycore.hardware import placement
 from optycore.models import list_models, register
 from optycore.providers import chat, validate_endpoint
-from optycore.workflow import approve, cancel, detail, list_tasks, submit, worker_once
+from optycore.workflow import _messages, approve, cancel, detail, list_tasks, submit, worker_once
 
 
 def tiny_gguf(path: Path) -> None:
@@ -83,6 +83,11 @@ class ProviderTests(unittest.TestCase):
                 length = int(self.headers["Content-Length"])
                 request = json.loads(self.rfile.read(length))
                 self.server.seen = (self.path, request)
+                self.server.attempts += 1
+                if self.server.starting:
+                    self.server.starting = False
+                    self.send_error(503, "Loading model")
+                    return
                 raw = json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode()
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(raw)))
@@ -93,14 +98,22 @@ class ProviderTests(unittest.TestCase):
                 pass
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server.attempts = 0
+        server.starting = False
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            answer = chat("llama_cpp", f"http://127.0.0.1:{server.server_port}", "tiny",
-                          [{"role": "user", "content": "hello"}])
-            self.assertEqual(answer, "ok")
+            for starting, expected_attempts in ((False, 1), (True, 2)):
+                with self.subTest(starting=starting):
+                    server.starting = starting
+                    server.attempts = 0
+                    answer = chat("llama_cpp", f"http://127.0.0.1:{server.server_port}", "tiny",
+                                  [{"role": "user", "content": "hello"}])
+                    self.assertEqual(answer, "ok")
+                    self.assertEqual(server.attempts, expected_attempts)
             self.assertEqual(server.seen[0], "/v1/chat/completions")
             self.assertFalse(server.seen[1]["stream"])
+            self.assertEqual(server.seen[1]["max_tokens"], 512)
         finally:
             server.shutdown()
             server.server_close()
@@ -108,6 +121,34 @@ class ProviderTests(unittest.TestCase):
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_agent_handoff_and_generation_budgets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db = Path(temp) / "db.sqlite3"
+            task_id = submit(db, "Write a report", provider_kind="llama_cpp",
+                             endpoint="http://127.0.0.1:8080", model="test",
+                             idempotency_key="handoff-001")
+            with patch("optycore.workflow.chat", side_effect=["Plan A", "Draft B", "Review C", "Final D"]) as model:
+                for _ in range(4):
+                    worker_once(db)
+            self.assertEqual([call.kwargs["max_tokens"] for call in model.call_args_list],
+                             [256, 512, 256, 512])
+            self.assertIn("Plan A", model.call_args_list[2].args[3][1]["content"])
+            self.assertIn("Review C", model.call_args_list[3].args[3][1]["content"])
+            state = detail(db, task_id, include_draft=True)
+            self.assertEqual(state["status"], "awaiting_approval")
+            self.assertEqual(state["artifact"]["content"], "Final D")
+
+    def test_reviewer_and_reviser_receive_prior_handoffs_with_bounded_context(self):
+        prior = ["plan " * 7000, "draft " * 7000, "review " * 7000]
+        reviewer = _messages("request", 2, prior)[1]["content"]
+        reviser = _messages("request", 3, prior)[1]["content"]
+        self.assertIn("Plan:", reviewer)
+        self.assertIn("Draft:", reviewer)
+        self.assertIn("Review:", reviser)
+        self.assertIn("[truncated", reviser)
+        self.assertLessEqual(len(reviewer), 32_000)
+        self.assertLessEqual(len(reviser), 32_000)
+
     def test_persistence_idempotency_approval_and_cancel(self):
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "db.sqlite3"
@@ -117,12 +158,12 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 submit(db, "Different request", **args)
             self.assertEqual(len(list_tasks(db)), 1)
-            for _ in range(3):
+            for _ in range(4):
                 worker_once(db)
             state = detail(db, task_id, include_draft=True)
             self.assertEqual(state["status"], "awaiting_approval")
-            self.assertEqual([m["role"] for m in state["messages"]], ["planner", "writer", "reviewer"])
-            self.assertIn("Fixture draft", state["artifact"]["content"])
+            self.assertEqual([m["role"] for m in state["messages"]], ["planner", "writer", "reviewer", "reviser"])
+            self.assertIn("Fixture revision", state["artifact"]["content"])
             self.assertNotIn("artifact", detail(db, task_id))
             approve(db, task_id, "human-reviewer")
             self.assertEqual(detail(db, task_id)["artifact"]["approved_by"], "human-reviewer")
@@ -135,6 +176,26 @@ class WorkflowTests(unittest.TestCase):
 
 
 class ControlTests(unittest.TestCase):
+    def test_control_page_does_not_disclose_operator_token(self):
+        with tempfile.TemporaryDirectory() as temp:
+            token = "dummy-control-token-0123456789abcdef"
+            server = create_server(Path(temp) / "db.sqlite3", 0, token)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            origin = f"http://127.0.0.1:{server.server_port}"
+            try:
+                with urllib.request.urlopen(origin + "/", timeout=5) as response:
+                    page = response.read().decode()
+                self.assertIn("Operator token", page)
+                self.assertNotIn(token, page)
+                with self.assertRaises(urllib.error.HTTPError) as denied:
+                    urllib.request.urlopen(origin + "/api/tasks", timeout=5)
+                self.assertEqual(denied.exception.code, 401)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
     def test_operator_auth_and_approval_api(self):
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "db.sqlite3"
@@ -161,7 +222,7 @@ class ControlTests(unittest.TestCase):
                             model="fixture", idempotency_key="api-task-001")
                 task_id = request("/api/tasks", "POST", body)["task_id"]
                 self.assertEqual(request("/api/tasks/" + task_id)["status"], "queued")
-                for _ in range(3):
+                for _ in range(4):
                     worker_once(db)
                 self.assertEqual(request("/api/tasks/" + task_id)["status"], "awaiting_approval")
                 request("/api/tasks/" + task_id + "/approve", "POST", {"reviewer": "owner"})

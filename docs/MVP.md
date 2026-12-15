@@ -24,7 +24,7 @@ llama-server -m /models/qwen.gguf --host 127.0.0.1 --port 8088 -c 2048
 
 OptyCore calls its OpenAI-compatible `/v1/chat/completions` endpoint with bounded messages, 512 maximum generated tokens, a 30-second timeout, no redirects and no proxy. The model identifier passed to OptyCore must be accepted by the running server. OptyCore does not start or sandbox llama.cpp itself yet.
 
-## Three-agent workflow
+## Supervised agent workflow
 
 ```bash
 python3 -m optycore --db ./data/optycore.sqlite3 task-submit \
@@ -33,7 +33,7 @@ python3 -m optycore --db ./data/optycore.sqlite3 task-submit \
 python3 -m optycore --db ./data/optycore.sqlite3 task-worker
 ```
 
-The worker persists planner, writer and reviewer messages as separate steps. Each completion adds a durable event. The writer output is the draft artifact; reviewer output is advice for the operator. Task status becomes `awaiting_approval` after all three steps. `task-show` displays the draft and reviewer message; `task-approve TASK_ID --reviewer NAME` records local approval. `task-cancel TASK_ID` stops later steps. Cancellation cannot interrupt an in-flight model request. The worker has no arbitrary tool execution or external side effects. An expired lease can replay a model request after a crash; stored step outputs and artifacts have unique keys, but a provider might bill twice.
+In the 0.0.6 candidate, the worker persists planner, writer, reviewer and reviser messages as separate steps. The reviewer sees the plan and initial draft; the reviser sees the plan, draft and review. Long handoffs are marked as truncated to stay within the provider message limit. The final revised output is the artifact pending human approval, and all four messages remain visible in `task-show`. Per-step output budgets are 256, 512, 256 and 512 tokens, respectively; this limits requested output but does not increase model token generation speed. `task-approve TASK_ID --reviewer NAME` records local approval. `task-cancel TASK_ID` stops later steps. Cancellation cannot interrupt an in-flight model request. The worker has no arbitrary tool execution or external side effects. An expired lease can replay a model request after a crash; stored step outputs and artifacts have unique keys, but a provider might bill twice.
 
 For a remote provider, use `--provider openai_compatible --endpoint https://provider.example --api-key-env OPTYCORE_REMOTE_API_KEY`. Export the actual key only into the worker's environment. The database stores the variable **name**, never its value. Remote use sends task content to the selected provider and requires the operator to accept that provider's data policy. This adapter has a contract test but no live third-party provider validation in this release.
 

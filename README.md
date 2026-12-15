@@ -6,14 +6,20 @@
 
 ## Release status
 
+**0.0.7 Desktop candidate** adds per-model CPU and accelerator calibration, detection of installed ROCm and CUDA runners, configurable context length and partial GPU layer offload. The amd64 image includes the CPU and Vulkan runtimes. ROCm and CUDA require a matching driver and runner. [Linux inference tests](docs/inference-validation-2026-12-15.md) · [Inference configuration](docs/INFERENCE.md)
+
 **0.0.4 is a development release, not a production-ready distribution.** The amd64 live/installer image is based on Debian 13 Stable; its installable OptyCore package passed the Ubuntu 24.04 LTS VM release gate. The exact 0.0.4 ISO booted live, installed to an isolated VirtualBox disk and rebooted into the workspace. It starts a local workspace with a built-in model, task worker and offline voice transcription. A separate Server image and ARM64 image remain future work.
 
-**0.0.5 image candidate:** The source tree carries an OptyCore boot splash, a hidden one-second normal boot menu, a branded sign-in screen and a conventional desktop with an application menu, taskbar and file shortcuts. The fixed two-second delay before opening the workspace has been removed. A visible **By Optytech** shortcut and workspace link open the [company website](https://optytech.com/) only when selected. The corrected ISO passed the 38-test Ubuntu package gate, live boot, guided installation and installed-disk boot in VirtualBox. Installation starts from the boot menu; the incompatible live-session launcher was removed. The public release remains 0.0.4 until the 0.0.5 candidate is published. See [image build](docs/IMAGE.md) and [VM testing](docs/VM_TESTING.md).
+**0.0.5 image candidate:** The source tree now carries an OptyCore boot splash, a hidden one-second normal boot menu, a branded sign-in screen and a conventional desktop with an application menu, taskbar and file shortcuts. The fixed two-second delay before opening the workspace has been removed. A visible **By Optytech** shortcut and workspace link open the [company website](https://optytech.com/) only when selected. The candidate passed the Ubuntu package gate and booted live and from an installed VirtualBox disk. Its live-session installer launcher failed because the installer and live kernels differed, so the next candidate removes that launcher and retains the working boot-menu installer. The validated public release remains 0.0.4 until this corrected candidate passes its final gate. See [image build](docs/IMAGE.md) and [VM testing](docs/VM_TESTING.md).
+
+**0.0.6 Desktop candidate:** A small read-only desktop graph and a workspace graph show local questions, agents, task states and pending approvals. Motion follows recent activity and running tasks. The workspace respects reduced-motion settings. The final amd64 ISO passed live and installed-disk validation in an offline BIOS VirtualBox guest. GitHub publication requires repository write access. [VM testing](docs/VM_TESTING.md)
+
+The 0.0.6 source also separates the manually tokened control page from the single-user Desktop page, restricts dashboard Host headers, and adds a bounded reviewer-to-reviser handoff. The Debian 13 package passed 46 tests. On Debian 13 under WSL2, the physical Radeon RX 9060 XT averaged 243.59 generated tokens/s with Qwen2.5 0.5B Q4_K_M under ROCm. [Inference measurements](docs/INFERENCE.md)
 
 | Area | Available now | Next evidence gate |
 | --- | --- | --- |
-| Agent orchestration | Durable planner → writer → reviewer workflow, event history, cancellation, human artifact approval; 0.0.4 adds permission-scoped home-folder proposals with a separate approval step | Stronger tool isolation, individual reviewer identities and safe retries |
-| Models | GGUF v3 metadata registry, conservative CPU memory estimate, local llama.cpp and HTTPS OpenAI-compatible adapters; the image bundles Qwen2.5 0.5B Q4_K_M for offline chat | Backend detection and measured placement |
+| Agent orchestration | Durable planner → writer → reviewer → reviser workflow in the 0.0.6 candidate, event history, cancellation, human artifact approval; 0.0.4 adds permission-scoped home-folder proposals with a separate approval step | Stronger tool isolation, individual reviewer identities and safe retries |
+| Models | GGUF v3 registry, local llama.cpp and HTTPS model adapters. The 0.0.6 image recipe adds [automatic Vulkan selection and CPU fallback](docs/INFERENCE.md) for offline chat. | Native Linux GPU and additional CPU architecture tests |
 | Human interface | Lightweight Openbox desktop, local workspace with live task timeline, fixed minimisable chat, file navigation, agent setup and offline microphone transcription | Native window integration and remote Server access through secure transport |
 | Applications | Graphical APT search and install preview; explicitly confirmed root-only CLI install | Narrowly scoped privileged installer with an in-panel confirmation |
 | Agent improvement | Versioned prompts, repeatable evaluations, human promotion and comparison metrics from 0.0.1 | Better evaluation suites and controlled optimisation trials |
@@ -29,7 +35,7 @@ Human operator ── local workspace ── approval or cancellation
                                 │
                      unprivileged local worker
                                 │
-                    planner → writer → reviewer
+             planner → writer → reviewer → reviser
                                 │
                     local llama.cpp / remote API
 
@@ -37,7 +43,7 @@ GGUF registry ── Linux host inventory ── CPU placement estimate
 Agent versions ── evaluation queue ── measured comparison
 ```
 
-Linux supplies the kernel, drivers, process isolation and device interfaces. OptyCore adds a small user-space control plane. In the image, llama.cpp, the workflow worker and the Desktop interface run as separate unprivileged user processes. The workflow never executes arbitrary tools. It stores a draft and reviewer comments separately; the draft remains pending until an operator approves it. A model agent with the `home.mkdir` capability can only queue a folder proposal; a human must approve it in the local workspace. See [Desktop operation](docs/DESKTOP.md), [architecture](docs/ARCHITECTURE.md), [MVP operation](docs/MVP.md), [protocol](docs/PROTOCOL.md), and [roadmap](docs/ROADMAP.md).
+Linux supplies the kernel, drivers, process isolation and device interfaces. OptyCore adds a small user-space control plane. In the image, llama.cpp, the workflow worker and the Desktop interface run as separate unprivileged user processes. The workflow never executes arbitrary tools. In the 0.0.6 candidate it stores the plan, initial draft, review and revised draft separately; the revised artifact remains pending until an operator approves it. A model agent with the `home.mkdir` capability can only queue a folder proposal; a human must approve it in the local workspace. See [Desktop operation](docs/DESKTOP.md), [architecture](docs/ARCHITECTURE.md), [MVP operation](docs/MVP.md), [protocol](docs/PROTOCOL.md), and [roadmap](docs/ROADMAP.md).
 
 ## Run the MVP on Linux
 

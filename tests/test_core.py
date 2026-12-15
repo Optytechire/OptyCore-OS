@@ -2,6 +2,8 @@ import json
 import tempfile
 import threading
 import unittest
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -15,7 +17,7 @@ from optycore.core import (
     run_suite,
     validate_local_endpoint,
 )
-from optycore.web import render_dashboard, render_run
+from optycore.web import make_handler, render_dashboard, render_run
 
 
 class FakeModel(BaseHTTPRequestHandler):
@@ -34,6 +36,26 @@ class FakeModel(BaseHTTPRequestHandler):
 
 
 class CoreTests(unittest.TestCase):
+    def test_dashboard_rejects_nonlocal_host(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db = Path(temp) / "db.sqlite3"
+            create_agent(db, "test-agent", "local-model", "Be concise.")
+            server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(db))
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                url = f"http://127.0.0.1:{server.server_port}/"
+                request = urllib.request.Request(url, headers={"Host": "outside.example"})
+                with self.assertRaises(urllib.error.HTTPError) as denied:
+                    urllib.request.urlopen(request, timeout=5)
+                self.assertEqual(denied.exception.code, 403)
+                with urllib.request.urlopen(url, timeout=5) as response:
+                    self.assertEqual(response.status, 200)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "optycore.sqlite3"

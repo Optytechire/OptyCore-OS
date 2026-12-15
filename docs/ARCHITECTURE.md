@@ -1,4 +1,4 @@
-# Architecture: 0.0.4
+# Architecture: 0.0.6 candidate
 
 OptyCore OS 0.0.2 builds on the distribution kernel and services. The compact user-space layer provides agent versions, evaluations, queueing, structured workflows, model metadata, operator decisions and inspection. It does not replace Linux boot or drivers. Ubuntu 24.04 LTS is the package test VM; Debian 13 Stable is the amd64 live/installer image base. The final image has booted live, installed to disk and rebooted in VirtualBox. Updates and recovery remain separate gates.
 
@@ -12,11 +12,11 @@ OptyCore OS 0.0.2 builds on the distribution kernel and services. The compact us
 | Local model adapter | POST `/api/generate` to an Ollama-compatible loopback origin | Plain HTTP loopback only; redirects and proxies disabled |
 | SQLite store | Versions, runs, case results, decisions, and durable jobs | One local database; no remote transport |
 | Worker | Claim leased jobs, renew leases, and record results | Unprivileged OpenRC service on Alpine; local database |
-| Mini visual engine | Read-only dashboard and run comparison | Bound to `127.0.0.1`; no remote assets |
+| Mini visual engine | Read-only dashboard and run comparison | Bound to `127.0.0.1`, accepts loopback Host headers only; no remote assets |
 | GGUF registry and planner | Bounded GGUF v3 metadata, Linux CPU/RAM/disk inventory and placement estimate | No tensor validation or GPU execution claim |
-| Workflow store and worker | Persist planner, writer, reviewer messages, events, draft and approval | One local SQLite host; model calls may replay after a crash |
+| Workflow store and worker | Persist planner, writer, reviewer and reviser messages, events, final draft and approval | One local SQLite host; model calls may replay after a crash |
 | Provider adapters | Local llama.cpp chat or HTTPS OpenAI-compatible remote chat | Bounded requests; no arbitrary tools; remote key is only an environment reference |
-| Operator API | Token-authenticated task submission, inspection, approval and cancellation | Loopback only; one shared token, no individual accounts |
+| Operator API | Token-authenticated task submission, inspection, approval and cancellation | Loopback only; manual control page does not disclose its shared token; no individual accounts |
 | Desktop action queue | Per-agent `home.mkdir` proposals and separate human decisions | Only a named home folder may be created; no shell or elevated privileges |
 | APT front end | Search, simulate and explicitly install configured Ubuntu/Debian packages | CLI only; installation needs root and runs package maintainer scripts |
 

@@ -49,11 +49,11 @@ $('submit').onclick=async()=>{try{const body={instruction:$('instruction').value
 setInterval(refresh,2000);
 </script></body></html>"""
 
-# The bundled HTML replaces the original 0.0.2 operator page in the Desktop image.
-PAGE = files("optycore").joinpath("desktop.html").read_text(encoding="utf-8")
+CONTROL_PAGE = PAGE
+DESKTOP_PAGE = files("optycore").joinpath("desktop.html").read_text(encoding="utf-8")
 
 
-def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
+def create_server(path: Path, port: int, token: str, *, desktop_mode: bool = False) -> ThreadingHTTPServer:
     if not 0 <= port <= 65535:
         raise ValueError("Port must be 0–65535.")
     if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", token):
@@ -112,7 +112,11 @@ def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
                 return
             route = urlsplit(self.path)
             if route.path == "/" and not route.query:
-                raw = PAGE.replace("'__OPTYCORE_TOKEN__'", json.dumps(token)).encode("utf-8")
+                # The manually configured control token must never be returned to an
+                # unauthenticated client. Automatic Desktop mode is single-user only.
+                page = (DESKTOP_PAGE.replace("'__OPTYCORE_TOKEN__'", json.dumps(token))
+                        if desktop_mode else CONTROL_PAGE)
+                raw = page.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Cache-Control", "no-store")
@@ -232,7 +236,7 @@ def create_server(path: Path, port: int, token: str) -> ThreadingHTTPServer:
 def serve_desktop(path: Path, port: int = 8767) -> None:
     if not 1 <= port <= 65535:
         raise ValueError("Port must be 1–65535.")
-    server = create_server(path, port, secrets.token_urlsafe(32))
+    server = create_server(path, port, secrets.token_urlsafe(32), desktop_mode=True)
     print(f"OptyCore Desktop: http://127.0.0.1:{port}/", flush=True)
     try:
         server.serve_forever()

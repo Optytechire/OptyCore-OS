@@ -1,4 +1,4 @@
-"""Run the 0.0.5 release gate on Linux before publishing artifacts."""
+"""Run the Linux release gate before publishing artifacts."""
 
 from __future__ import annotations
 
@@ -13,21 +13,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = Path(os.environ.get("OPTYCORE_OUTPUT_DIR", ROOT / "dist"))
 ARTIFACTS = (
-    OUTPUT / "optycore-os-0.0.5.pyz",
-    OUTPUT / "optycore-os-0.0.5-source.zip",
-    OUTPUT / "optycore-os_0.0.5_all.deb",
+    OUTPUT / "optycore-os-0.0.7.pyz",
+    OUTPUT / "optycore-os-0.0.7-source.zip",
+    OUTPUT / "optycore-os_0.0.7_all.deb",
 )
 
 
 def run(*arguments: str, env: dict[str, str] | None = None) -> str:
     result = subprocess.run(
         [sys.executable, *arguments], cwd=ROOT, env=env,
-        check=True, text=True, capture_output=True,
+        text=True, capture_output=True,
     )
     if result.stdout:
         print(result.stdout.strip())
     if result.stderr:
         print(result.stderr.strip(), file=sys.stderr)
+    result.check_returncode()
     return result.stdout.strip()
 
 
@@ -62,7 +63,7 @@ def main() -> None:
         if "optycore-os/LICENSE" not in names:
             raise SystemExit("Source archive is missing the Apache-2.0 licence.")
     version = run(str(ARTIFACTS[0]), "--version")
-    if version != "0.0.5":
+    if version != "0.0.7":
         raise SystemExit(f"Unexpected launcher version: {version}")
     run("scripts/build_pyz.py")
     run("scripts/package.py")

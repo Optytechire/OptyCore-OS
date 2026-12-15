@@ -4,14 +4,14 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK="$ROOT/build/live-image-trixie-boot-desktop"
-PACKAGE="$ROOT/dist/optycore-os_0.0.5_all.deb"
-OUTPUT="$ROOT/dist/optycore-os-0.0.5-boot-desktop-candidate-amd64.iso"
+PACKAGE="$ROOT/dist/optycore-os_0.0.7_all.deb"
+OUTPUT="$ROOT/dist/optycore-os-0.0.7-amd64.iso"
 
 [ "$(id -u)" -eq 0 ] || { echo "Run image/build.sh as root inside a Linux build VM." >&2; exit 2; }
 [ -f "$PACKAGE" ] || { echo "Build the tested Debian package first." >&2; exit 2; }
 (
   cd "$ROOT/dist"
-  sha256sum -c optycore-os_0.0.5_all.deb.sha256 >/dev/null
+  sha256sum -c optycore-os_0.0.7_all.deb.sha256 >/dev/null
 ) || { echo "The OptyCore package checksum failed." >&2; exit 2; }
 command -v lb >/dev/null || { echo "live-build is required." >&2; exit 2; }
 command -v xorriso >/dev/null || { echo "xorriso is required." >&2; exit 2; }
@@ -31,7 +31,7 @@ if [ -d config ]; then
 fi
 lb config --mode debian --distribution trixie --architectures amd64 \
   --binary-image iso-hybrid --bootloaders "grub-pc grub-efi" --debian-installer live \
-  --debian-installer-gui false --archive-areas main --apt-recommends false \
+  --debian-installer-gui false --archive-areas "main non-free-firmware" --apt-recommends false \
   --bootappend-live "boot=live components quiet splash" \
   --linux-flavours amd64 --iso-volume OPTYCORE_BD1 \
   --iso-application "OptyCore OS boot and desktop candidate" \
@@ -40,7 +40,7 @@ mkdir -p config/package-lists config/packages.chroot config/includes.chroot/usr/
   config/includes.chroot/etc/skel/.config/openbox config/includes.chroot/etc/firefox/policies \
   config/includes.chroot/etc/apt/sources.list.d config/includes.installer \
   config/includes.chroot/usr/lib/optycore/voice config/includes.chroot/usr/share/optycore/models \
-  config/includes.chroot/usr/share/doc/optycore-os config/includes.chroot/usr/lib/optycore/inference \
+  config/includes.chroot/usr/share/doc/optycore-os config/includes.chroot/usr/lib/optycore/inference/vulkan \
   config/includes.chroot/usr/share/applications config/includes.chroot/usr/share/optycore/branding \
   config/includes.chroot/usr/share/plymouth/themes/optycore \
   config/includes.chroot/etc/skel/.config/pcmanfm/optycore \
@@ -74,16 +74,27 @@ if [ ! -f "$VENDOR/llama-b13132-bin-ubuntu-x64.tar.gz" ]; then
     'https://github.com/ggml-org/llama.cpp/releases/download/b13132/llama-b13132-bin-ubuntu-x64.tar.gz'
 fi
 echo '881768c96a88784bfd9e90e68855612ab3929a03c2e58c80b5492fa396588529  '"$VENDOR/llama-b13132-bin-ubuntu-x64.tar.gz" | sha256sum -c -
+if [ ! -f "$VENDOR/llama-b13132-bin-ubuntu-vulkan-x64.tar.gz" ]; then
+  curl -fL --retry 3 -o "$VENDOR/llama-b13132-bin-ubuntu-vulkan-x64.tar.gz" \
+    'https://github.com/ggml-org/llama.cpp/releases/download/b13132/llama-b13132-bin-ubuntu-vulkan-x64.tar.gz'
+fi
+echo '96e875d4870a1d0607132b4447a19ef01ea1551f51c25515e97ff4fbf6ad5b2f  '"$VENDOR/llama-b13132-bin-ubuntu-vulkan-x64.tar.gz" | sha256sum -c -
 if [ ! -f "$VENDOR/qwen2.5-0.5b-instruct-q4_k_m.gguf" ]; then
   curl -fL --retry 3 -o "$VENDOR/qwen2.5-0.5b-instruct-q4_k_m.gguf" \
     'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf'
 fi
 echo '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db  '"$VENDOR/qwen2.5-0.5b-instruct-q4_k_m.gguf" | sha256sum -c -
-tar -xzf "$VENDOR/llama-b13132-bin-ubuntu-x64.tar.gz" -C "$VENDOR"
-cp -a "$VENDOR/llama-b13132/llama-server" \
-  "$VENDOR/llama-b13132/"lib*.so* config/includes.chroot/usr/lib/optycore/inference/
+mkdir -p "$VENDOR/llama-cpu" "$VENDOR/llama-vulkan"
+tar -xzf "$VENDOR/llama-b13132-bin-ubuntu-x64.tar.gz" -C "$VENDOR/llama-cpu"
+tar -xzf "$VENDOR/llama-b13132-bin-ubuntu-vulkan-x64.tar.gz" -C "$VENDOR/llama-vulkan"
+cp -a "$VENDOR/llama-cpu/llama-b13132/llama-server" \
+  "$VENDOR/llama-cpu/llama-b13132/llama-bench" \
+  "$VENDOR/llama-cpu/llama-b13132/"lib*.so* config/includes.chroot/usr/lib/optycore/inference/
+cp -a "$VENDOR/llama-vulkan/llama-b13132/llama-server" \
+  "$VENDOR/llama-vulkan/llama-b13132/llama-bench" \
+  "$VENDOR/llama-vulkan/llama-b13132/"lib*.so* config/includes.chroot/usr/lib/optycore/inference/vulkan/
 cp "$VENDOR/qwen2.5-0.5b-instruct-q4_k_m.gguf" config/includes.chroot/usr/share/optycore/models/
-cp "$VENDOR/llama-b13132/LICENSE" config/includes.chroot/usr/share/doc/optycore-os/llama-cpp-LICENSE
+cp "$VENDOR/llama-cpu/llama-b13132/LICENSE" config/includes.chroot/usr/share/doc/optycore-os/llama-cpp-LICENSE
 cp "$ROOT/LICENSE" config/includes.chroot/usr/share/doc/optycore-os/qwen-model-LICENSE
 cp "$ROOT/image/packages.list" config/package-lists/optycore.list.chroot
 cp "$PACKAGE" config/packages.chroot/

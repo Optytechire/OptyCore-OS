@@ -150,7 +150,7 @@ class DesktopTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "db.sqlite3"
             token = "0123456789abcdef0123456789abcdef"
-            server = create_server(db, 0, token)
+            server = create_server(db, 0, token, desktop_mode=True)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             root = f"http://127.0.0.1:{server.server_port}"

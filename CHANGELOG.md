@@ -2,6 +2,29 @@
 
 All notable changes to OptyCore OS are recorded here. This project starts with a development release; compatibility and production readiness are not promised at this stage.
 
+## 0.0.7 inference development release
+
+- Added per-model accelerator calibration for local llama.cpp, with populated-context generation measurements, a prompt-throughput guard and a retry with default GPU settings at startup.
+- Desktop can select an installed AMD ROCm or NVIDIA CUDA runner before checking Vulkan. Added context length control and explicit partial GPU layer offload.
+- CPU calibration now measures generation with tokens already in context, checks additional logical threads and keeps independent profiles for different models and runners.
+
+## 0.0.6 activity graph candidate — unreleased
+
+- Added the local inference launcher with CPU topology and quota aware thread selection, Vulkan device selection and CPU fallback. Desktop starts the launcher for the built-in model. The amd64 image recipe includes the pinned Vulkan runner, loader, Mesa drivers and graphics firmware.
+- Added optional CPU calibration, which saves a per-model thread setting when it measures a repeatable gain over the default. Calibration runs on demand.
+
+- Separated the manually configured control token from the automatically tokened Desktop page. Unauthenticated control-page requests no longer receive the operator token.
+- Added loopback Host validation to the read-only evaluation dashboard.
+- Added a bounded reviewer-to-reviser handoff. The final artifact now incorporates review feedback and still waits for human approval. Per-step generation budgets total 1,536 requested tokens, the same aggregate cap as the previous three 512-token stages; this does not establish a model throughput gain.
+- Measured one versus two llama.cpp server threads on the one-vCPU Ubuntu development VM. One thread delivered 39.95 versus 35.21 generated tokens/s in this small CPU check, validating the image's existing `nproc`-based selection without claiming a general speedup.
+- Added a small GTK desktop graph that reads the local SQLite task, chat, agent and approval records without writing to them. It animates only recent questions, agent replies and running tasks, and can sit behind normal windows.
+- Added an SVG activity graph to the local workspace. It uses the existing loopback APIs and reduces motion when the OS preference requests it.
+- Added the Debian GTK Cairo binding required to render the desktop activity graph. The image test now checks the binding in the guest.
+- Local llama.cpp requests retry startup refusals and HTTP 503 within the request timeout so that early tasks can complete once the model is ready.
+- Passed the Debian 13 package gate with 46 tests and a reproducible Debian package. On Debian 13 under WSL2, the packaged launcher served a chat request on the physical Radeon RX 9060 XT through ROCm. Four Qwen2.5 0.5B Q4_K_M runs averaged 243.59 generated tokens/s.
+- Built an amd64 ISO with BIOS and UEFI boot entries through a post-build compaction step. The compact installer retains the runtime graphics firmware. See [inference documentation](docs/INFERENCE.md) for the scope of the GPU measurement.
+- The final 2,143,399,936-byte ISO passed offline live boot and installation to a disposable VirtualBox disk. The installed system passed the agent workflow and approval checks, rendered the desktop graph and generated 38.16 tokens/s on one virtual CPU in one 128-token smoke run. GitHub publication remains blocked by repository write permissions. [VM testing](docs/VM_TESTING.md)
+
 ## 0.0.5 Desktop image candidate — unreleased
 
 - Added blue and green OptyCore artwork for the boot splash, sign-in screen and desktop wallpaper.
@@ -10,9 +33,8 @@ All notable changes to OptyCore OS are recorded here. This project starts with a
 - Removed the fixed two-second login delay; the workspace opens when its loopback service becomes ready while the desktop and local model start in parallel.
 - Added a visible **By Optytech** desktop shortcut, workspace link and welcome-page link to `https://optytech.com/`. The website opens only after a user click.
 - Fixed live boot parameters after the first candidate reached initramfs; corrected LXPanel menu and launcher syntax and positioned shortcuts below the branded wallpaper title.
-- The first exact 1,580,632,064-byte candidate passed 38 Ubuntu VM tests, booted live, installed from the boot menu onto a disposable VirtualBox disk and opened the branded desktop and workspace after login. Its live-session installer launcher failed because the installer kernel was older than the live kernel.
-- Removed that launcher and rebuilt the ISO. The corrected 1,579,802,624-byte image passed its checksum, live boot, guided installation, installed-disk boot, local-model response, CLI and company-website checks in the disposable VM.
-- Recovery, UEFI, guest GPU compute and matched startup-speed comparisons remain untested. No boot-speed claim is made.
+- The exact 1,580,632,064-byte candidate passed 38 Ubuntu VM tests, booted live, installed from the boot menu onto a disposable VirtualBox disk and opened the branded desktop and workspace after login. Its live-session installer launcher failed because the installer kernel was older than the live kernel. Removed that launcher from the next candidate; the boot-menu installer remains available.
+- Pending: rebuild and retest the corrected ISO, verify the recovery entry, and compare startup timings under matched conditions before a speed claim or publication.
 
 ## 0.0.4 development release — 2026-12-10
 

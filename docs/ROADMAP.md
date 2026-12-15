@@ -14,7 +14,7 @@ The local queue now persists jobs in SQLite, uses worker leases, limits attempts
 
 ## Phase 3 — Agent tools and human governance
 
-A persisted planner → writer → reviewer workflow, durable event history, cancellation and human draft approval now exist. Version 0.0.4 begins per-agent capabilities with one reviewed `home.mkdir` action; denied and repeated requests cannot execute. The 0.0.4 live and installed VMs passed the approval and replay checks. Next build an isolated tool runner, individual reviewer identities, narrower approval scopes and crash recovery for interrupted actions. The mini visual engine should show tool evidence, comparisons and decisions. Acceptance: unauthorized work is denied before execution and every privileged action is attributable to an authenticated reviewer.
+A persisted planner → writer → reviewer workflow, durable event history, cancellation and human draft approval now exist. The 0.0.6 candidate adds a reviser that receives the review and prepares the artifact for human approval, with bounded handoff context and per-step generation budgets. Version 0.0.4 begins per-agent capabilities with one reviewed `home.mkdir` action; denied and repeated requests cannot execute. The 0.0.4 live and installed VMs passed the approval and replay checks. Next build an isolated tool runner, individual reviewer identities, narrower approval scopes and crash recovery for interrupted actions. The mini visual engine should show tool evidence, comparisons and decisions. Acceptance: unauthorized work is denied before execution and every privileged action is attributable to an authenticated reviewer.
 
 ## Phase 4 — Distributed processing
 

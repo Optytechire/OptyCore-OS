@@ -177,6 +177,15 @@ def render_comparison(report: dict) -> str:
 def make_handler(db_path: Path):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            allowed_hosts = (f"127.0.0.1:{self.server.server_port}",
+                             f"localhost:{self.server.server_port}")
+            if self.headers.get("Host", "") not in allowed_hosts:
+                self.send_response(403)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             parsed = urlsplit(self.path)
             if self.path == "/healthz":
                 body = json.dumps({"status": "ok"}).encode("utf-8")

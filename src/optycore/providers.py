@@ -5,6 +5,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
@@ -42,12 +43,15 @@ def validate_endpoint(endpoint: str, kind: str) -> str:
 
 
 def chat(kind: str, endpoint: str, model: str, messages: list[dict], *,
-         api_key_env: str | None = None, timeout: float = 30) -> str:
+         api_key_env: str | None = None, timeout: float = 30,
+         max_tokens: int = 512) -> str:
     origin = validate_endpoint(endpoint, kind)
     if not model or len(model) > 256 or not 1 <= len(messages) <= 16:
         raise ValueError("Invalid model or message count.")
     if not 1 <= timeout <= 120:
         raise ValueError("Provider timeout must be 1–120 seconds.")
+    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or not 64 <= max_tokens <= 2048:
+        raise ValueError("Generation budget must be 64–2,048 tokens.")
     safe_messages = []
     for item in messages:
         if item.get("role") not in ("system", "user", "assistant") or not isinstance(item.get("content"), str):
@@ -64,19 +68,33 @@ def chat(kind: str, endpoint: str, model: str, messages: list[dict], *,
             raise ValueError(f"API-key environment variable is missing: {api_key_env}")
         headers["Authorization"] = f"Bearer {key}"
     payload = json.dumps({"model": model, "messages": safe_messages, "stream": False,
-                          "max_tokens": 512, "temperature": 0}, separators=(",", ":")).encode()
+                          "max_tokens": max_tokens, "temperature": 0}, separators=(",", ":")).encode()
     request = urllib.request.Request(origin + "/v1/chat/completions", data=payload, headers=headers,
                                      method="POST")
     opener = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))
-    try:
-        with opener.open(request, timeout=timeout) as response:
-            if response.status != 200:
-                raise ValueError(f"Provider returned HTTP {response.status}.")
-            raw = response.read(MAX_REPLY + 1)
-    except urllib.error.HTTPError as exc:
-        raise ValueError(f"Provider returned HTTP {exc.code}.") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise ValueError(f"Provider connection failed: {type(exc).__name__}.") from exc
+    deadline = time.monotonic() + timeout
+    remaining = timeout
+    while True:
+        try:
+            with opener.open(request, timeout=remaining) as response:
+                if response.status != 200:
+                    raise ValueError(f"Provider returned HTTP {response.status}.")
+                raw = response.read(MAX_REPLY + 1)
+            break
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if isinstance(exc, urllib.error.HTTPError):
+                message = f"Provider returned HTTP {exc.code}."
+                starting = exc.code == 503
+                exc.close()
+            else:
+                message = f"Provider connection failed: {type(exc).__name__}."
+                starting = isinstance(getattr(exc, "reason", None), ConnectionRefusedError)
+            remaining = deadline - time.monotonic()
+            # A local runner may still be loading when the desktop accepts work.
+            if kind != "llama_cpp" or not starting or remaining <= 0.25:
+                raise ValueError(message) from exc
+            time.sleep(0.25)
+            remaining = max(0.001, deadline - time.monotonic())
     if len(raw) > MAX_REPLY:
         raise ValueError("Provider response exceeds 2 MiB.")
     try:

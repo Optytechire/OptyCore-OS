@@ -2,6 +2,39 @@
 
 [Linux CPU and AMD Radeon validation, 15 December 2026](inference-validation-2026-12-15.md)
 
+## Local inference calibration on Ryzen 7600X and Radeon RX 9060 XT
+
+The unreleased inference build was tested with llama.cpp b13132 and Qwen2.5 0.5B Instruct Q4_K_M under Debian 13 on WSL2. Its CPU and ROCm calibrations kept the default generation settings. Six CPU threads led the exploratory sweep.
+
+The full ROCm service averaged 238.19 ± 15.22 generated tokens/s across four requests. In a separate test, a 12-layer GPU offload at a 4,096-token server context produced 112.59 ± 3.26 generated tokens/s. The CPU-only runs bracketing that test produced 83.17 ± 2.29 and 82.38 ± 0.47. The mixed configuration generated 35.4% more tokens per second than the faster CPU-only run. Each mixed test used a 472-token prompt and generated 128 tokens per measured request. [Configuration](INFERENCE.md)
+
+## Inference launcher validation — 2026-12-13
+
+The Ubuntu 24.04 WSL2 guest ran the pinned llama.cpp `b13132` CPU build on the Ryzen 5 7600X host. Optional CPU calibration used four 128-token generation samples for each group. Four threads produced **87.31 and 87.40 tokens/s** in the two default groups, while six threads produced **92.54 tokens/s**. The gain did not clear the calibration margin after accounting for variability, so the saved profile kept four generation threads and the launcher loaded that profile on the next run. The guest had no usable Vulkan device. A separate startup failure test simulated an accelerator that exited and verified successful CPU generation through the normal chat endpoint.
+
+On the Windows host, the same tagged llama.cpp Vulkan build ran Qwen2.5 0.5B Q4_K_M at four CPU threads. Each configuration used four samples with 128 prompt and 128 generated tokens. These results measure the native Windows backends.
+
+| Backend | Generation, mean ± sample SD |
+| --- | ---: |
+| AMD Radeon RX 9060 XT, Vulkan | 449.56 ± 51.88 tokens/s |
+| Ryzen 5 7600X, CPU | 98.34 ± 1.85 tokens/s |
+| Integrated Radeon, Vulkan | 23.35 ± 0.01 tokens/s |
+
+The discrete GPU was 4.57 times as fast as the CPU in this test, while the integrated GPU was slower than the CPU. OptyCore's automatic policy leaves devices reported as shared-memory Vulkan GPUs opt-in. The Linux GPU release gate requires compatible native hardware or GPU passthrough.
+
+## Ubuntu 24.04 development VM, 0.0.6 workflow candidate — 2026-12-12
+
+A local CPU-only, one-vCPU VirtualBox check used llama.cpp `b13115`, Qwen2.5 0.5B Q4_K_M, a fixed prompt, temperature zero, disabled prompt caching, one warmup per configuration, and three 128-token `/completion` samples each. Only the server thread count changed:
+
+| Server threads | Generation mean ± sample SD | Samples (tokens/s) | Four-step workflow wall time |
+| --- | ---: | --- | ---: |
+| 1 | **39.95 ± 0.08 tokens/s** | 39.971, 40.016, 39.861 | 5.408 s |
+| 2 | 35.21 ± 0.18 tokens/s | 35.264, 35.354, 35.011 | 5.749 s |
+
+One thread generated 13.5% more tokens/s than two threads for this small one-vCPU test. The image's existing `nproc` selection uses one thread on a one-vCPU guest; this check validates that choice rather than introducing a new inference-engine optimisation. Both real planner → writer → reviewer → reviser runs reached `awaiting_approval`. See the [one-thread record](../benchmarks/ubuntu2404-v006-workflow-cpu-1thread.json) and [two-thread record](../benchmarks/ubuntu2404-v006-workflow-cpu.json).
+
+This is a functioning CPU and workflow check, not a measured acceleration. The earlier installed-image results used a different llama.cpp build, virtual CPU allocation and prompt, so their rates are not a matched baseline. The new per-step budgets constrain requested output and handoff size; no increase in raw model token throughput has been demonstrated. A matched performance and quality trial remains a release gate before claiming an AI performance improvement.
+
 ## Windows host GPU check — 2026-12-10
 
 The host's AMD Radeon RX 9060 XT was measured with the official [llama.cpp b13132 Vulkan build](https://github.com/ggml-org/llama.cpp/releases/tag/b13132) and the official [Qwen2.5 0.5B Instruct Q4_K_M GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF). Archive SHA-256: `19059082b3e4d7bc300a0283c15238fb0e3050d366195a4d1248df429b3c33fa`; model SHA-256: `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`. Both runs used 128 prompt tokens, 128 generated tokens, three repetitions and four CPU threads. The GPU run selected `Vulkan0` and 99 offload layers; the CPU run used zero GPU layers on the same host and runner.

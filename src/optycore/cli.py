@@ -139,6 +139,27 @@ def build_parser() -> argparse.ArgumentParser:
     control.add_argument("--token-env", default="OPTYCORE_OPERATOR_TOKEN")
     desktop = commands.add_parser("desktop-serve", help="Serve the local Desktop workspace.")
     desktop.add_argument("--port", type=int, default=8767)
+    from .inference import DEFAULT_MODEL, LIBRARY
+
+    inference = commands.add_parser("inference-serve", help="Start a local model with automatic acceleration or CPU fallback.")
+    inference.add_argument("--backend", choices=("auto", "cpu"), default="auto")
+    inference.add_argument("--model", type=Path, default=DEFAULT_MODEL)
+    inference.add_argument("--port", type=int, default=8080)
+    inference.add_argument("--cpu-dir", type=Path, default=LIBRARY)
+    inference.add_argument("--accelerator-dir", type=Path, help="Directory containing a compatible local llama-server build.")
+    inference.add_argument("--device", help="Select a local device ID reported by llama-server --list-devices.")
+    inference.add_argument("--threads", type=int, help="Override the CPU generation thread count.")
+    inference.add_argument("--batch-threads", type=int, help="Override the prompt processing thread count.")
+    inference.add_argument("--context", type=int, default=2048, help="Local model context length in tokens.")
+    inference.add_argument("--gpu-layers", type=int, help="Offload a fixed number of layers to a device selected with --device.")
+    inference.add_argument("--device-probe-timeout", type=int, default=10)
+    inference.add_argument("--gpu-startup-timeout", type=int, default=15)
+    inference_action = inference.add_mutually_exclusive_group()
+    inference_action.add_argument("--plan", action="store_true", help="Show the selected hardware profile without loading the model.")
+    inference_action.add_argument("--tune-cpu", action="store_true", help="Benchmark generation threads and save a local CPU profile.")
+    inference_action.add_argument("--tune-accelerator", action="store_true",
+                                  help="Benchmark the selected GPU and save settings for this model and device.")
+    commands.add_parser("desktop-graph", help="Show read-only local agent activity on the desktop.")
     app_search = commands.add_parser("app-search", help="Search Ubuntu/Debian application packages.")
     app_search.add_argument("query")
     app_plan = commands.add_parser("app-plan", help="Preview an APT package installation.")
@@ -294,6 +315,12 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "desktop-serve":
             from .control import serve_desktop
             serve_desktop(args.db, args.port)
+        elif args.command == "inference-serve":
+            from .inference import serve as serve_inference
+            return serve_inference(args)
+        elif args.command == "desktop-graph":
+            from .desktop_graph import run
+            run(args.db)
         elif args.command == "app-search":
             from .apps import search
             print(json.dumps({"applications": search(args.query)}, indent=2))

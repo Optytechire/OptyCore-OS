@@ -1,4 +1,4 @@
-"""Persisted, bounded three-agent workflow with a human release gate."""
+"""Persisted, bounded agent workflow with a human release gate."""
 
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ from .core import database, now
 from .providers import chat, validate_endpoint
 
 
-STEPS = ("planner", "writer", "reviewer")
+STEPS = ("planner", "writer", "reviewer", "reviser")
+STEP_TOKEN_BUDGETS = (256, 512, 256, 512)
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS workflow_tasks (
         id TEXT PRIMARY KEY, idempotency_key TEXT NOT NULL UNIQUE,
@@ -104,16 +105,28 @@ def list_tasks(path: Path) -> list[dict]:
             "SELECT id,provider_kind,model,status,step,created_at,updated_at FROM workflow_tasks ORDER BY created_at DESC LIMIT 100")]
 
 
+def _excerpt(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit] + "\n[truncated to fit the agent context budget]"
+
+
 def _messages(instruction: str, step: int, previous: list[str]) -> list[dict]:
     if step == 0:
         system = "You are a planner. Return a concise, actionable plan. Do not execute tools."
         user = instruction
     elif step == 1:
         system = "You are a writer. Produce the requested draft using the plan. Do not execute tools."
-        user = f"Request:\n{instruction}\n\nPlan:\n{previous[0]}"
+        user = f"Request:\n{instruction}\n\nPlan:\n{_excerpt(previous[0], 8000)}"
+    elif step == 2:
+        system = "You are a reviewer. Check the draft against the request and plan. Identify concrete errors, omissions, and corrections. Do not execute tools."
+        user = (f"Request:\n{instruction}\n\nPlan:\n{_excerpt(previous[0], 4000)}"
+                f"\n\nDraft:\n{_excerpt(previous[1], 10000)}")
+    elif step == 3:
+        system = "You are a reviser. Produce the final draft by applying the review to the draft while preserving the request. Do not execute tools."
+        user = (f"Request:\n{instruction}\n\nPlan:\n{_excerpt(previous[0], 3000)}"
+                f"\n\nDraft:\n{_excerpt(previous[1], 8000)}"
+                f"\n\nReview:\n{_excerpt(previous[2], 3000)}")
     else:
-        system = "You are a reviewer. Identify concrete problems in the draft and propose corrections. Do not execute tools."
-        user = f"Request:\n{instruction}\n\nDraft:\n{previous[1]}"
+        raise ValueError("Invalid workflow step.")
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
@@ -134,17 +147,19 @@ def worker_once(path: Path) -> dict | None:
         previous = [item["content"] for item in db.execute(
             "SELECT content FROM workflow_messages WHERE task_id=? ORDER BY step", (task["id"],))]
     step = task["step"]
-    if step not in (0, 1, 2):
+    if step not in range(len(STEPS)):
         raise ValueError("Invalid persisted workflow step.")
     try:
         if task["provider_kind"] == "fixture":
             result = (f"Fixture plan for: {task['instruction']}" if step == 0 else
                       f"Fixture draft based on: {previous[0]}" if step == 1 else
-                      f"Fixture review of: {previous[1]}")
+                      f"Fixture review of: {previous[1]}" if step == 2 else
+                      f"Fixture revision of: {_excerpt(previous[1], 8000)} following {_excerpt(previous[2], 3000)}")
         else:
             result = chat(task["provider_kind"], task["endpoint"], task["model"],
                           _messages(task["instruction"], step, previous),
-                          api_key_env=task["api_key_env"])
+                          api_key_env=task["api_key_env"],
+                          max_tokens=STEP_TOKEN_BUDGETS[step])
         if not result or len(result) > 32_000:
             raise ValueError("Agent answer is empty or too large.")
     except Exception as exc:
@@ -159,8 +174,8 @@ def worker_once(path: Path) -> dict | None:
             return {"task_id": task["id"], "status": current["status"], "step": current["step"]}
         db.execute("INSERT OR IGNORE INTO workflow_messages(task_id,step,role,content,created_at) VALUES(?,?,?,?,?)",
                    (task["id"], step, STEPS[step], result, now()))
-        if step == 2:
-            draft = db.execute("SELECT content FROM workflow_messages WHERE task_id=? AND step=1", (task["id"],)).fetchone()[0]
+        if step == len(STEPS) - 1:
+            draft = result
             db.execute("INSERT OR IGNORE INTO workflow_artifacts(task_id,content) VALUES(?,?)", (task["id"], draft))
             status = "awaiting_approval"
             _event(db, task["id"], status)

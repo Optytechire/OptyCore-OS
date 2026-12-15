@@ -10,14 +10,17 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCHER = ROOT / "dist" / "optycore-os-0.0.5.pyz"
+LAUNCHER = ROOT / "dist" / "optycore-os-0.0.7.pyz"
 
 
 def command(database: Path, *args: str, input_text: str | None = None) -> dict:
     result = subprocess.run(
         [sys.executable, str(LAUNCHER), "--db", str(database), *args],
-        cwd=ROOT, input=input_text, text=True, capture_output=True, check=True,
+        cwd=ROOT, input=input_text, text=True, capture_output=True,
     )
+    if result.returncode:
+        print(result.stderr, file=sys.stderr, end="")
+        result.check_returncode()
     return json.loads(result.stdout)
 
 
@@ -60,10 +63,10 @@ def main() -> None:
             raise SystemExit("The agent protocol did not respond.")
         task = command(database, "task-submit", "Write a test report", "--provider", "fixture",
                        "--model", "fixture", "--idempotency-key", "packaged-smoke-001")
-        for _ in range(3):
+        for _ in range(4):
             command(database, "task-worker", "--once")
         before = command(database, "task-show", task["task_id"])
-        if before["status"] != "awaiting_approval" or len(before["messages"]) != 3:
+        if before["status"] != "awaiting_approval" or len(before["messages"]) != 4:
             raise SystemExit("Packaged workflow did not reach human review.")
         command(database, "task-approve", task["task_id"], "--reviewer", "smoke-human")
         after = command(database, "task-show", task["task_id"])
