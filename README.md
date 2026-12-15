@@ -6,9 +6,11 @@
 
 ## Release status
 
+**OptyCore OS 0.0.7 Desktop** is a public amd64 development pre-release. The ISO passed 48 automated Linux tests and an offline VirtualBox installation, followed by a reboot from the installed disk. [Download the ISO](https://github.com/Optytechire/OptyCore-OS/releases/download/v0.0.7/optycore-os-0.0.7-amd64.iso) · [Checksums and test results](https://github.com/Optytechire/OptyCore-OS/releases/tag/v0.0.7)
+
 **0.0.4 is a development release, not a production-ready distribution.** The amd64 live/installer image is based on Debian 13 Stable; its installable OptyCore package passed the Ubuntu 24.04 LTS VM release gate. The exact 0.0.4 ISO booted live, installed to an isolated VirtualBox disk and rebooted into the workspace. It starts a local workspace with a built-in model, task worker and offline voice transcription. A separate Server image and ARM64 image remain future work.
 
-**0.0.5 image candidate:** The source tree carries an OptyCore boot splash, a hidden one-second normal boot menu, a branded sign-in screen and a conventional desktop with an application menu, taskbar and file shortcuts. The fixed two-second delay before opening the workspace has been removed. A visible **By Optytech** shortcut and workspace link open the [company website](https://optytech.com/) only when selected. The corrected ISO passed the 38-test Ubuntu package gate, live boot, guided installation and installed-disk boot in VirtualBox. Installation starts from the boot menu; the incompatible live-session launcher was removed. The public release remains 0.0.4 until the 0.0.5 candidate is published. See [image build](docs/IMAGE.md) and [VM testing](docs/VM_TESTING.md).
+**0.0.5 image candidate:** The source tree carries an OptyCore boot splash, a hidden one-second normal boot menu, a branded sign-in screen and a conventional desktop with an application menu, taskbar and file shortcuts. The fixed two-second delay before opening the workspace has been removed. A visible **By Optytech** shortcut and workspace link open the [company website](https://optytech.com/) only when selected. The corrected ISO passed the 38-test Ubuntu package gate, live boot, guided installation and installed-disk boot in VirtualBox. Installation starts from the boot menu; the incompatible live-session launcher was removed. See [image build](docs/IMAGE.md) and [VM testing](docs/VM_TESTING.md).
 
 | Area | Available now | Next evidence gate |
 | --- | --- | --- |
@@ -17,7 +19,7 @@
 | Human interface | Lightweight Openbox desktop, local workspace with live task timeline, fixed minimisable chat, file navigation, agent setup and offline microphone transcription | Native window integration and remote Server access through secure transport |
 | Applications | Graphical APT search and install preview; explicitly confirmed root-only CLI install | Narrowly scoped privileged installer with an in-panel confirmation |
 | Agent improvement | Versioned prompts, repeatable evaluations, human promotion and comparison metrics from 0.0.1 | Better evaluation suites and controlled optimisation trials |
-| Distribution | Reproducible Python launcher, Debian package and source archive; 0.0.4 live/installer ISO passed the VirtualBox gate | Public ISO asset delivery, updates, recovery, ARM64 and headless Server images |
+| Distribution | Reproducible Python launcher, Debian package and source archive; 0.0.4 live/installer ISO passed the VirtualBox gate | Updates, recovery, ARM64 and headless Server images |
 
 ## Architecture
 
