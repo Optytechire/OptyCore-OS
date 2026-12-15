@@ -1,5 +1,12 @@
 # Virtual-machine validation
 
+## 0.0.8 Desktop and Server
+
+The Debian 13 Linux release gate passed 53 automated tests and reproduced the launcher, Debian package and source archive. Both exact amd64 images passed BIOS live boot, offline installation on an empty VirtualBox disk and reboot from the installed disk with the installer removed. The Server image reached a text login, ran inference on loopback and processed a four-stage task through human review.
+
+A signed APT upgrade from 0.0.7 preserved existing files and agent tasks. APT rejected altered archive metadata. Native preview and apply commands passed on Desktop and Server. The public APT channel returned a package with the same SHA-256 as the tested build. [Release notes and reports](https://github.com/Optytechire/OptyCore-OS/releases/tag/v0.0.8)
+
+
 ## 0.0.5 boot and desktop candidate — exact ISO and installed system
 
 The first complete source archive passed 38 tests, packaged launcher and Debian-package checks, checksums and same-platform rebuild comparison in the Ubuntu 24.04 release VM. Its exact 1,580,632,064-byte ISO had SHA-256 `243e0ee1e719b1026a285404cd8ba67929a082b903fc61d8f9cdf1ac77779001`, verified after transfer. In a one-vCPU, 4 GiB VirtualBox VM using VBoxSVGA, it showed the branded boot splash, booted live, opened the local workspace, responded from the loopback model server, and displayed the panel, shortcuts and **By Optytech** link. The launcher command opened the real company website in the live Firefox session. The normal GRUB menu stayed hidden; holding Shift exposed the live, failsafe and installer choices.

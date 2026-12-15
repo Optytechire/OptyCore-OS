@@ -6,6 +6,8 @@
 
 ## Release status
 
+**OptyCore OS 0.0.8** is available for amd64 Desktop and Server. Both images passed offline installation and disk boot in VirtualBox. Installed systems use signed APT updates for the OptyCore runtime and Debian updates for the base system. [Desktop ISO](https://github.com/Optytechire/OptyCore-OS/releases/download/v0.0.8/optycore-os-0.0.8-amd64.iso) · [Server ISO](https://github.com/Optytechire/OptyCore-OS/releases/download/v0.0.8/optycore-os-0.0.8-server-amd64.iso) · [Checksums and release notes](https://github.com/Optytechire/OptyCore-OS/releases/tag/v0.0.8)
+
 **OptyCore OS 0.0.7 Desktop** is a public amd64 development pre-release. The ISO passed 48 automated Linux tests and an offline VirtualBox installation, followed by a reboot from the installed disk. [Download the ISO](https://github.com/Optytechire/OptyCore-OS/releases/download/v0.0.7/optycore-os-0.0.7-amd64.iso) · [Checksums and test results](https://github.com/Optytechire/OptyCore-OS/releases/tag/v0.0.7)
 
 **0.0.4 is a development release, not a production-ready distribution.** The amd64 live/installer image is based on Debian 13 Stable; its installable OptyCore package passed the Ubuntu 24.04 LTS VM release gate. The exact 0.0.4 ISO booted live, installed to an isolated VirtualBox disk and rebooted into the workspace. It starts a local workspace with a built-in model, task worker and offline voice transcription. A separate Server image and ARM64 image remain future work.
