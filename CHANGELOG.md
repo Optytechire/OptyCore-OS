@@ -2,6 +2,12 @@
 
 All notable changes to OptyCore OS are recorded here. This project starts with a development release; compatibility and production readiness are not promised at this stage.
 
+## 0.0.8 native updates development release
+
+- Added System Updates in the desktop application menu and status, preview and apply commands in the CLI.
+- Added an Optytech-signed APT channel for the OptyCore package. Debian continues to supply base system and security updates.
+- The updater requires a terminal and administrator approval for installation. The live session exposes status and points users to installation.
+
 ## 0.0.7 inference development release
 
 - Added per-model accelerator calibration for local llama.cpp, with populated-context generation measurements, a prompt-throughput guard and a retry with default GPU settings at startup.

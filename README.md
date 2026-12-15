@@ -6,6 +6,8 @@
 
 ## Release status
 
+**0.0.8 Desktop candidate** adds an on-demand System Updates menu and a signed OptyCore APT channel. [Updating an installed system](docs/UPDATES.md)
+
 **0.0.7 Desktop candidate** adds per-model CPU and accelerator calibration, detection of installed ROCm and CUDA runners, configurable context length and partial GPU layer offload. The amd64 image includes the CPU and Vulkan runtimes. ROCm and CUDA require a matching driver and runner. [Linux inference tests](docs/inference-validation-2026-12-15.md) · [Inference configuration](docs/INFERENCE.md)
 
 **0.0.4 is a development release, not a production-ready distribution.** The amd64 live/installer image is based on Debian 13 Stable; its installable OptyCore package passed the Ubuntu 24.04 LTS VM release gate. The exact 0.0.4 ISO booted live, installed to an isolated VirtualBox disk and rebooted into the workspace. It starts a local workspace with a built-in model, task worker and offline voice transcription. A separate Server image and ARM64 image remain future work.

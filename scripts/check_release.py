@@ -13,9 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = Path(os.environ.get("OPTYCORE_OUTPUT_DIR", ROOT / "dist"))
 ARTIFACTS = (
-    OUTPUT / "optycore-os-0.0.7.pyz",
-    OUTPUT / "optycore-os-0.0.7-source.zip",
-    OUTPUT / "optycore-os_0.0.7_all.deb",
+    OUTPUT / "optycore-os-0.0.8.pyz",
+    OUTPUT / "optycore-os-0.0.8-source.zip",
+    OUTPUT / "optycore-os_0.0.8_all.deb",
 )
 
 
@@ -63,7 +63,7 @@ def main() -> None:
         if "optycore-os/LICENSE" not in names:
             raise SystemExit("Source archive is missing the Apache-2.0 licence.")
     version = run(str(ARTIFACTS[0]), "--version")
-    if version != "0.0.7":
+    if version != "0.0.8":
         raise SystemExit(f"Unexpected launcher version: {version}")
     run("scripts/build_pyz.py")
     run("scripts/package.py")

@@ -4,14 +4,14 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK="$ROOT/build/live-image-trixie-boot-desktop"
-PACKAGE="$ROOT/dist/optycore-os_0.0.7_all.deb"
-OUTPUT="$ROOT/dist/optycore-os-0.0.7-amd64.iso"
+PACKAGE="$ROOT/dist/optycore-os_0.0.8_all.deb"
+OUTPUT="$ROOT/dist/optycore-os-0.0.8-amd64.iso"
 
 [ "$(id -u)" -eq 0 ] || { echo "Run image/build.sh as root inside a Linux build VM." >&2; exit 2; }
 [ -f "$PACKAGE" ] || { echo "Build the tested Debian package first." >&2; exit 2; }
 (
   cd "$ROOT/dist"
-  sha256sum -c optycore-os_0.0.7_all.deb.sha256 >/dev/null
+  sha256sum -c optycore-os_0.0.8_all.deb.sha256 >/dev/null
 ) || { echo "The OptyCore package checksum failed." >&2; exit 2; }
 command -v lb >/dev/null || { echo "live-build is required." >&2; exit 2; }
 command -v xorriso >/dev/null || { echo "xorriso is required." >&2; exit 2; }

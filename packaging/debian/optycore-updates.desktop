@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=System Updates
+Comment=Check and install OptyCore and Debian package updates
+Exec=/usr/bin/optycore update menu
+Icon=system-software-update
+Terminal=true
+Categories=System;Settings;

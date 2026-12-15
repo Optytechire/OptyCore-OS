@@ -1,0 +1,7 @@
+Package: optycore-os
+Pin: release o=Optytech,l=OptyCore OS
+Pin-Priority: 500
+
+Package: *
+Pin: release o=Optytech,l=OptyCore OS
+Pin-Priority: -1

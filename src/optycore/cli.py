@@ -167,6 +167,8 @@ def build_parser() -> argparse.ArgumentParser:
     app_install = commands.add_parser("app-install", help="Install a reviewed APT package as root.")
     app_install.add_argument("package")
     app_install.add_argument("--confirm", action="store_true")
+    updater = commands.add_parser("update", help="Check and apply authenticated system updates.")
+    updater.add_argument("action", choices=("status", "check", "apply", "menu"), nargs="?", default="status")
     return parser
 
 
@@ -332,6 +334,11 @@ def main(argv: list[str] | None = None) -> int:
             status = install(args.package, confirmed=args.confirm)
             print(json.dumps({"package": args.package, "status": "installed" if status == 0 else "failed", "exit_code": status}))
             return status
+        elif args.command == "update":
+            from .updates import update
+            return update(args.action)
+    except (KeyboardInterrupt, EOFError):
+        return 130
     except (ValueError, FileNotFoundError, json.JSONDecodeError, sqlite3.Error) as exc:
         print(f"optycore: {exc}", file=sys.stderr)
         return 2

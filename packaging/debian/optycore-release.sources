@@ -1,0 +1,4 @@
+Types: deb
+URIs: https://raw.githubusercontent.com/Optytechire/OptyCore-OS/apt/
+Suites: ./
+Signed-By: /usr/share/keyrings/optycore-archive.asc

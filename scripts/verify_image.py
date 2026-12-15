@@ -38,7 +38,7 @@ def denied(route: str, token: str, data: dict, expected: int) -> None:
 
 def main() -> None:
     assert subprocess.run(["optycore", "--version"], capture_output=True, text=True,
-                          check=True).stdout.strip() == "0.0.7"
+                          check=True).stdout.strip() == "0.0.8"
     assert Path("/usr/share/optycore/models/qwen2.5-0.5b-instruct-q4_k_m.gguf").is_file()
     assert Path("/usr/share/optycore/models/ggml-tiny.bin").is_file()
     assert Path("/usr/lib/optycore/inference/vulkan/llama-server").is_file()
