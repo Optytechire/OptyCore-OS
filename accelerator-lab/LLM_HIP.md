@@ -33,7 +33,8 @@ HIP-enabled llama-server and optional shared backend library.
 - Deterministically generated untrained GGUF Llama fixture: 2 transformer
   blocks, 32 hidden dimension, 148672 bytes. Not a trained model.
 - F16 KV, context 128, reported offload 3/3 including output layer.
-- HTTP completion successfully returned 4 generated tokens.
+- HTTP completion successfully returned 4 generated tokens, repeated in a second full-offload run.
+- An explicit partial-offload trial used the same fixture with 1/3 layers on ROCm0 and produced 4 tokens successfully. This confirms hybrid execution for the fixture only.
 - No larger trained GGUF was available for a physical benchmark.
   The unit tests use simulated metadata, including a 20 GiB hybrid case.
   No token rate extrapolation from the tiny smoke fixture is valid.
