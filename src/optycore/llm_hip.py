@@ -83,8 +83,8 @@ def plan(manifest: dict, free_mib: int, context: int, reserve_mib: int = 2048,
         raise ValueError("Invalid context or available VRAM/reserve.")
     if cache not in ("f16", "q8_0"):
         raise ValueError("Unsupported KV cache.")
-    if manifest["architecture"] not in ("llama", "qwen2", "qwen3"):
-        raise ValueError("Memory planner supports dense Llama/Qwen2/Qwen3 only.")
+    if manifest["architecture"] not in ("llama", "qwen2", "qwen3", "gpt-oss"):
+        raise ValueError("Memory planner supports Llama/Qwen2/Qwen3 and experimental GPT-OSS only.")
     m=manifest["metadata"]
     prefix=manifest["architecture"]+"."
     def integer(key):
@@ -96,7 +96,7 @@ def plan(manifest: dict, free_mib: int, context: int, reserve_mib: int = 2048,
     heads=integer("attention.head_count")
     kvheads=integer("attention.head_count_kv")
     emb=integer("embedding_length")
-    if emb % heads or heads % kvheads or context > integer("context_length"):
+    if (emb % heads and (prefix+"attention.key_length" not in m or prefix+"attention.value_length" not in m)) or heads % kvheads or context > integer("context_length"):
         raise ValueError("Unsupported attention dimensions or context exceeds model metadata.")
     k=m.get(prefix+"attention.key_length",emb//heads)
     v=m.get(prefix+"attention.value_length",emb//heads)
@@ -195,6 +195,26 @@ def complete(server, model, device, placement, env, prompt, tokens=32, timeout=1
                         proc.wait()
 
 
+
+def complete_adaptive(server,model,device,placement,env,prompt,tokens=32,timeout=180,*,allow_hybrid=False):
+    """Retry only explicit allocation failures and never drop to zero GPU layers."""
+    requested=placement["gpu_layers"]
+    attempts=[]
+    for _ in range(4):
+        try:
+            actual=dict(placement,gpu_layers=requested,hybrid=requested<placement["model_layers"]+1)
+            result=complete(server,model,device,actual,env,prompt,tokens,timeout)
+            attempts.append({"requested_gpu_layers":requested,"status":"passed"})
+            return dict(result,attempts=attempts)
+        except RuntimeError as exc:
+            message=str(exc).lower()
+            oom=("out of memory" in message and ("allocate" in message or "allocating" in message))
+            if not (allow_hybrid and oom and requested>1):
+                raise
+            attempts.append({"requested_gpu_layers":requested,"status":"gpu_allocation_failed"})
+            requested=max(1,requested//2)
+    raise RuntimeError("GPU allocation failed after bounded hybrid retries.")
+
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--server",type=Path,required=True)
@@ -220,8 +240,8 @@ def main(argv=None):
             sizing=plan(manifest,selected["free_mib"],a.context,a.reserve_mib,a.cache,a.allow_hybrid)
             result["placement"]=sizing
             if a.prompt_file:
-                result["completion"]=complete(a.server,a.model,a.device,sizing,env,
-                    a.prompt_file.read_text(encoding="utf-8"),a.tokens,a.timeout)
+                result["completion"]=complete_adaptive(a.server,a.model,a.device,sizing,env,
+                    a.prompt_file.read_text(encoding="utf-8"),a.tokens,a.timeout,allow_hybrid=a.allow_hybrid)
         elif a.prompt_file:
             raise ValueError("A model is required for completion.")
         print(json.dumps(result,indent=2))
@@ -232,6 +252,7 @@ def main(argv=None):
 
 if __name__=="__main__":
     raise SystemExit(main())
+
 
 
 

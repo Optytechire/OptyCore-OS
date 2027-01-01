@@ -7,7 +7,7 @@ https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md
 https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
 
 The launcher discovers GPU free VRAM, estimates weight and KV size for
-dense Llama/Qwen2/Qwen3 models, reserves configurable VRAM for runtime
+dense Llama/Qwen2/Qwen3 models and experimental GPT-OSS, reserves configurable VRAM for runtime
 overhead, and requires explicit --allow-hybrid for partial CPU/GPU
 placement. Q8_0 KV is optional and requires runtime Flash Attention support.
 This is a heuristic, not a guarantee of available RAM, model compatibility,
@@ -59,3 +59,21 @@ for all three classes. No matching local weights were found; both
 Hugging Face and Ollama registry DNS lookup failed in the execution
 environment. The suite correctly returned missing_weights for all three.
 The physical synthetic-model regression continued to pass (3/3 layers).
+
+## GPT-OSS 20B real GPU test (same physical RX 9060 XT)
+
+An existing local GPT-OSS 20B MXFP4 model (12,109,565,632 bytes)
+was available in LM Studio. At 512 context, F16 KV and 24 generated tokens:
+
+| Trial | Reported offload | Result |
+| --- | --- | --- |
+| First full-offload attempt | requested 25/25 | GPU buffer allocation failed |
+| Explicit hybrid, software-testing prompt | 12/25 | 24 tokens, 11.82 generated tokens/s, load 18.265 s |
+| Full-offload repeat, hello prompt | 25/25 | 24 tokens, 67.19 generated tokens/s, load 28.797 s |
+
+Different prompts and transient allocation behavior make these smoke
+tests unsuitable as controlled performance comparisons. Reported
+layer offload does not imply every allocation or operation is on GPU.
+A bounded retry mechanism now reduces the layer request only on explicit
+GPU allocation OOM, only when hybrid is authorized, and never to zero.
+Retry logic is unit tested; the full repeat succeeded without a retry.

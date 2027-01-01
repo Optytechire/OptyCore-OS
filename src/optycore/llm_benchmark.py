@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
-from .llm_hip import read_model,plan,devices,complete,runtime_env
+from .llm_hip import read_model,plan,devices,complete_adaptive,runtime_env
 
 PROMPT="Write three short sentences explaining why testing software is important."
 SIZES=("7B","14B","32B")
@@ -24,13 +24,13 @@ def suite(server,env,device,models,context=2048,tokens=64,reserve=2048,timeout=3
             entry.update({"model":manifest["name"],"architecture":manifest["architecture"],
                           "parameter_count_metadata":manifest.get("parameter_count"),
                           "shard_count":manifest["shard_count"],"device":gpu,"placement":sizing})
-            r=complete(server,path,device,sizing,env,PROMPT,tokens,timeout)
+            r=complete_adaptive(server,path,device,sizing,env,PROMPT,tokens,timeout,allow_hybrid=True)
             timings=r.get("timings") or {}
             if not r["content"] or not isinstance(timings.get("predicted_n"),int) or timings["predicted_n"]<1:
                 raise RuntimeError("No verifiable generated tokens")
             entry.update({"status":"passed","offload":r["offload"],
                           "load_seconds":r["load_seconds"],"timings":timings,
-                          "runtime_verified":r["runtime_verified"]})
+                          "runtime_verified":r["runtime_verified"],"attempts":r["attempts"]})
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             entry.update({"status":"failed","error":str(e)[-2000:]})
     return {"prompt":PROMPT,"context":context,"max_tokens":tokens,"results":results,
@@ -52,3 +52,4 @@ def main():
     return 0 if report["all_passed"] else 1
 
 if __name__=="__main__": raise SystemExit(main())
+
