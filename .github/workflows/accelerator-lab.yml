@@ -42,3 +42,5 @@ jobs:
           vvp build/tb
           iverilog -g2012 -s tb_network -o build/tb_network build/network.sv rtl/stream_wrapper.sv rtl/tb_network.sv
           vvp build/tb_network
+          iverilog -g2012 -s tb_mmio -o build/tb_mmio build/network.sv rtl/fixture_mmio.sv rtl/tb_mmio.sv
+          vvp build/tb_mmio

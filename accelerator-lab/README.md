@@ -44,6 +44,8 @@ python3 network.py examples/network.json --out build --vectors
 python3 -m optycore.accelerator build/network.json 4 -4
 iverilog -g2012 -s tb_network -o build/tb_network build/network.sv rtl/stream_wrapper.sv rtl/tb_network.sv
 vvp build/tb_network
+iverilog -g2012 -s tb_mmio -o build/tb_mmio build/network.sv rtl/fixture_mmio.sv rtl/tb_mmio.sv
+vvp build/tb_mmio
 ```
 
 The runtime validates manifest shape, integer ranges and accumulator bounds;
@@ -53,6 +55,8 @@ combinational with a one-entry clocked output wrapper (ready/valid and
 backpressure). It is not a timing-closed or PCIe-connected accelerator.
 The testbench compares 65,536 packed input vectors with their Python reference
 outputs, including backpressure checks. No full LLM is supported yet.
+The [register map](hardware/REGISTER_MAP.md) defines a tested logical
+host interface for the fixture. It is not physical PCIe or DMA.
 
 Protocol: pack signed activation i into x[8*i +: 8]; read signed accumulator j
 from y[32*j +: 32]. Dequantize with manifest output_scale. Output is combinational;
