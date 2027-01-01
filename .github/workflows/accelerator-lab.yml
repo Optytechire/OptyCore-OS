@@ -1,0 +1,31 @@
+name: Accelerator lab
+on:
+  push:
+    paths:
+      - 'accelerator-lab/**'
+      - '.github/workflows/accelerator-lab.yml'
+  pull_request:
+    paths:
+      - 'accelerator-lab/**'
+      - '.github/workflows/accelerator-lab.yml'
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: accelerator-lab
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python reference and compiler
+        run: |
+          python3 -m unittest -v
+          python3 compiler.py examples/dense.json --out build
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: RTL exhaustive simulation
+        run: |
+          iverilog -g2012 -s tb_fixed_dense -o build/tb build/fixed_dense.sv rtl/tb_fixed_dense.sv
+          vvp build/tb
