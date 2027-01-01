@@ -1,0 +1,35 @@
+name: OptyCore Token Fabric
+on:
+  push:
+    paths:
+      - 'accelerator-lab/chip_arch/**'
+      - '.github/workflows/token-fabric.yml'
+  pull_request:
+    paths:
+      - 'accelerator-lab/chip_arch/**'
+      - '.github/workflows/token-fabric.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fabric:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: accelerator-lab/chip_arch
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog yosys
+      - run: |
+          set -euo pipefail
+          mkdir -p build
+          iverilog -g2012 -s tb -o build/tb token_fabric.sv tb_token_fabric.sv
+          vvp build/tb | tee build/simulation.log
+          grep -F 'TOKEN_FABRIC_OK' build/simulation.log
+          yosys -p 'read_verilog -sv token_fabric.sv; synth -top token_fabric; check -assert; stat; write_json build/synthesized.json' | tee build/synthesis.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: token-fabric
+          path: accelerator-lab/chip_arch/build/

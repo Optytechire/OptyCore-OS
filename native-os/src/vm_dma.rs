@@ -68,6 +68,18 @@ pub fn run(iommu:u64,bars:&[Option<BarResource>])->bool{
         }
         fence(Ordering::SeqCst);
         if ok{for i in 0..16usize{if ptr::read_volatile((output as*const u64).add(i))!=0x4f50545900000000|i as u64{ok=false;}}}
+        // Negative test: EDU tries to overwrite the input mapping, which
+        // is device-read-only. Sentinel must remain unchanged, and the
+        // remapping hardware must report a pending fault (FSTS.PPF).
+        if ok{
+            ptr::write_volatile(input as *mut u64,0xdeadbeefcafebabe);
+            fence(Ordering::SeqCst);
+            w64(base,0x80,0x40000);w64(base,0x88,0x100000);w64(base,0x90,8);w64(base,0x98,3);
+            let done=wait(||r64(base,0x98)&1==0);
+            fence(Ordering::SeqCst);
+            ok=done&&r32(iommu,0x34)&2!=0&&ptr::read_volatile(input as*const u64)==0xdeadbeefcafebabe;
+            if ok{serial("NATIVE_VM_IOMMU_WRITE_DENIED_OK\r\n");}
+        }
         pci_command(dev,command&!4);
         w32(iommu,0x18,0);
         let stopped=wait(||r32(iommu,0x1c)&(1<<31)==0);

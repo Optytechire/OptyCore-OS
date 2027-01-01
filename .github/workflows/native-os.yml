@@ -68,6 +68,7 @@ jobs:
           grep -F NATIVE_IOMMU_DISCOVERY_OK build/boot.log
           grep -F NATIVE_FIRMWARE_BAR_RESOURCE_OK build/boot.log
           grep -F NATIVE_VM_DMA_ROUNDTRIP_OK build/boot.log
+          grep -F NATIVE_VM_IOMMU_WRITE_DENIED_OK build/boot.log
           grep -F NATIVE_REAL_MODEL_OK build/boot.log
           grep -F NATIVE_GGUF_Q4_0_OK build/boot.log
           grep -F NATIVE_GGUF_Q8_0_OK build/boot.log
@@ -90,6 +91,7 @@ jobs:
           test "$status" -eq 33
           grep -F NATIVE_IOMMU_DISCOVERY_OK build/appliance.log
           grep -F NATIVE_VM_DMA_ROUNDTRIP_OK build/appliance.log
+          grep -F NATIVE_VM_IOMMU_WRITE_DENIED_OK build/appliance.log
           grep -F NATIVE_VRAM_DMA_POLICY_OK build/appliance.log
           grep -F NATIVE_APPLIANCE_MODEL_OK build/appliance.log
       - name: Build standalone appliance without VM exit port
