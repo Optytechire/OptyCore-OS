@@ -67,3 +67,31 @@ or manufacturing design. No Edge.Cuts, traces or Gerbers are generated.
 Reference: https://docs.amd.com/api/khub/documents/kHyYQ6XzXnQwR2O~gaV~MQ/content
 
 The generated main_power_pin_review.kicad_sch groups recognized vendor supply balls into review fragments of U1; it is not a regulator circuit or a netlist for fabrication.
+
+## DDR3 and power review extension
+
+The selected prototype memory topology is a 64-bit DDR3 SODIMM, based on the
+AC701 reference (UG952 table 1-4), not a final memory-capacity selection.
+The generated DDR3 sheet and CSV connect 122 reference signals, with
+eight DQ/DM/DQS byte groups, address, bank, command, control and clock.
+The package audit requires each mapped ball to be an I/O in bank 33, 34 or 35.
+The BGA review PCB assigns those 122 DDR3 nets in addition to the 18 PCIe
+nets. The SODIMM physical connector, its non-signal contacts and board
+termination network are not yet released.
+
+main_power_candidates.json records nine reference regulator candidates and
+bank voltages from UG952 Tables 1-3, 1-31 and 1-32. The stated current
+ratings are reference regulator ratings, not calculated custom-card loads.
+main_ddr_vtt_review.kicad_sch is the TPS51200 0.75 V termination review
+circuit based on TI TPS51200 Fig. 7-6. Actual enable sequence, thermal pad
+number, load, regulator component selection and layout are unqualified.
+
+main_routing_requirements.json partitions nets into routing groups and
+explicitly leaves stackup, via geometry and controlled impedance geometry
+unresolved. See AMD UG586:
+https://docs.amd.com/r/en-US/ug586_7Series_MIS/General-Memory-Routing-Guidelines
+
+No copper routing or production Gerbers are claimed. The main release
+requires an exact connector part and pin assignment, MIG constraints,
+power estimates for the actual FPGA bitstream, SI/PI and a fabrication
+stackup, followed by ERC/DRC and physical review.

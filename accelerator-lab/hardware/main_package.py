@@ -8,6 +8,8 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+from .main_ddr3 import DDR, route_group, generate as generate_ddr
+from .main_power import generate as generate_power
 from .main_pcie import LANES, endpoints, placement, uid, block_symbol, instance, wire_label, effect
 
 ROWS=tuple("ABCDEFGHJKLMNPRTUVWY")+("AA","AB","AC","AD","AE","AF")
@@ -52,20 +54,27 @@ def package_files(pins, out):
         raise ValueError("Vendor ball identities do not match the FBG676 physical matrix.")
     out=Path(out)
     net_by_ball={r[2]:endpoints(r)[0] for r in LANES}
+    ddr_count=generate_ddr(pins,out)
+    generate_power(out)
+    net_by_ball.update({b:n for n,b,c in DDR})
     groups=Counter()
     with (out/"main_package_connections.csv").open("w",encoding="utf-8",newline="") as f:
         writer=csv.writer(f)
-        writer.writerow(["ball","vendor_name","bank","x_mm","y_mm","pcie_net","power_group","assignment_status"])
+        writer.writerow(["ball","vendor_name","bank","x_mm","y_mm","assigned_signal_net","power_group","assignment_status"])
         for ball,(x,y) in GRID.items():
             p=pins[ball]
             power=power_group(p["name"])
             if power: groups[power]+=1
             writer.writerow([ball,p["name"],p["bank"],x,y,net_by_ball.get(ball,""),power,
-                             "reference_pcie" if ball in net_by_ball else "supply_review" if power else "unassigned"])
+                             ("reference_ddr3" if net_by_ball[ball].startswith("DDR3_") else "reference_pcie") if ball in net_by_ball else "supply_review" if power else "unassigned"])
     (out/"main_power_pin_review.kicad_sch").write_text(power_schematic(pins),encoding="utf-8")
     base=placement()
+    insertion=[]
+    for i,n in enumerate(sorted(n for n,_,_ in DDR),29):
+        insertion.append(f'(net {i} "{n}")')
+    base=base.replace('(net 28 "PCIE_TX3_P_FPGA")','(net 28 "PCIE_TX3_P_FPGA")\n'+"\n".join(insertion))
     netids={name:int(n) for n,name in re.findall(r'\(net (\d+) "([^"]+)"\)',base)}
-    # Retain the auditable PCIe subset; leave other pads unconnected.
+    # Retain audited PCIe and DDR3 signal subsets; leave other pads unconnected.
     fp=['(footprint "OptyCore:FBG676_REVIEW" (layer "F.Cu") (at 75 45) (attr smd)',
         '(property "Reference" "U1" (at 0 -15 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
         '(property "Value" "XC7A200T_FBG676_REVIEW" (at 0 15 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
@@ -80,10 +89,14 @@ def package_files(pins, out):
     base=base.replace('(gr_text "FPGA BGA TBD"','(gr_text "BGA REVIEW ONLY"').replace('(at 75 45) (layer "F.Fab")','(at 75 20) (layer "F.Fab")')
     pcb=base.rstrip()[:-1]+"\n"+"\n".join(fp)+"\n)\n"
     (out/"main_a0_bga_review.kicad_pcb").write_text(pcb,encoding="utf-8")
-    report={"package_balls":len(GRID),"pcie_assigned":len(net_by_ball),"power_groups":dict(sorted(groups.items())),
+    routing={"status":"unrouted engineering requirements","ddr3_groups":{g:[n for n,_,_ in DDR if route_group(n)==g] for g in sorted({route_group(n) for n,_,_ in DDR})},"pcie_groups":sorted({r[0] for r in LANES}),"stackup":None,"controlled_impedance_geometry":None,"via_geometry":None,"manufacturer_rules":None,"source":"AMD UG586 general memory routing guidelines"}
+    (out/"main_routing_requirements.json").write_text(json.dumps(routing,indent=2)+"\n",encoding="utf-8")
+    report={"package_balls":len(GRID),"pcie_assigned":len(LANES),"ddr3_assigned":ddr_count,"power_groups":dict(sorted(groups.items())),
             "remaining_unassigned":len(GRID)-len(net_by_ball),"pitch_mm":1,"body_mm":27,
             "provisional_pad_diameter_mm":0.5,"fabrication_ready":False}
     (out/"main_package_report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     return report
+
+
 
 

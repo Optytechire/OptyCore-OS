@@ -11,7 +11,7 @@ dense Llama/Qwen2/Qwen3 models, reserves configurable VRAM for runtime
 overhead, and requires explicit --allow-hybrid for partial CPU/GPU
 placement. Q8_0 KV is optional and requires runtime Flash Attention support.
 This is a heuristic, not a guarantee of available RAM, model compatibility,
-or memory fit. Split GGUF files are not supported by this estimator.
+or memory fit. Numbered split GGUF sets are validated for shard count, index and total tensor count; the estimator sums all shard sizes.
 
 Windows example using the existing Ollama-bundled server and ROCm DLL:
 
@@ -44,3 +44,18 @@ To recreate the fixture:
     python accelerator-lab/make_gguf_smoke.py accelerator-lab/build/smoke.gguf
 
 The fixture is random and its output is not meaningful language.
+
+## 7B / 14B / 32B benchmark suite
+
+Run against local GGUF weights, specifying the first shard for split sets:
+
+    python -m optycore.llm_benchmark --server "$root\llama-server.exe" --backend-library "$root\rocm_v7_1\ggml-hip.dll" --model-7b path/to/7b.gguf --model-14b path/to/14b.gguf --model-32b path/to/32b.gguf
+
+The suite runs one model at a time, records actual offload, load seconds,
+prompt and generated-token timings, and returns a nonzero exit if any
+model is missing or fails. Requested class labels are not independently
+validated parameter counts. Qwen's official Qwen2.5 GGUF releases exist
+for all three classes. No matching local weights were found; both
+Hugging Face and Ollama registry DNS lookup failed in the execution
+environment. The suite correctly returned missing_weights for all three.
+The physical synthetic-model regression continued to pass (3/3 layers).

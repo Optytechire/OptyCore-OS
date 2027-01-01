@@ -42,6 +42,41 @@ def devices(server: Path, env: dict):
             for a,b,c,d in DEVICE_RE.findall(result.stdout + "\n" + result.stderr)]
 
 
+
+def read_model(path: Path):
+    """Validate all GGUF shards and count the complete file set, not just shard one."""
+    from .gguf import read_gguf
+    match=re.fullmatch(r"(.+)-(\d{5})-of-(\d{5})\.gguf",path.name,re.I)
+    manifest=read_gguf(path)
+    metadata=manifest["metadata"]
+    if not match:
+        if metadata.get("split.count",1)!=1:
+            raise ValueError("Split GGUF requires standard numbered shard filenames.")
+        return dict(manifest,shard_count=1)
+    stem,index,count=match.groups()
+    count=int(count)
+    if int(index)!=1 or not 2<=count<=128:
+        raise ValueError("Select the first shard of a complete numbered GGUF set.")
+    expected=metadata.get("split.tensors.count")
+    if type(expected) is not int or expected<1:
+        raise ValueError("Split GGUF is missing total tensor count.")
+    size=tensors=0
+    for i in range(1,count+1):
+        shard=path.with_name(f"{stem}-{i:05d}-of-{count:05d}.gguf")
+        m=manifest if i==1 else read_gguf(shard,require_architecture=False)
+        md=m["metadata"]
+        if md.get("split.no")!=i-1 or md.get("split.count")!=count:
+            raise ValueError(f"GGUF shard metadata mismatch: {shard.name}")
+        if m["architecture"] not in (None,manifest["architecture"]):
+            raise ValueError("GGUF shard architecture mismatch.")
+        if md.get("split.tensors.count",expected)!=expected:
+            raise ValueError("GGUF shard total tensor metadata mismatch.")
+        size+=m["file_bytes"]
+        tensors+=m["tensor_count"]
+    if tensors!=expected:
+        raise ValueError("GGUF tensor count mismatch across shards.")
+    return dict(manifest,file_bytes=size,tensor_count=tensors,shard_count=count)
+
 def plan(manifest: dict, free_mib: int, context: int, reserve_mib: int = 2048,
          cache: str = "f16", allow_hybrid: bool = False):
     if not 128 <= context <= 131072 or not 512 <= reserve_mib < free_mib:
@@ -114,7 +149,8 @@ def complete(server, model, device, placement, env, prompt, tokens=32, timeout=1
         command += ["--flash-attn","on"]
     # Independent temporary log; no user prompt is passed on the process command line.
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    deadline=time.monotonic()+timeout
+    started=time.monotonic()
+    deadline=started+timeout
     with tempfile.TemporaryDirectory() as tmp:
         log_path=Path(tmp)/"runtime.log"
         key=secrets.token_urlsafe(32)
@@ -140,6 +176,7 @@ def complete(server, model, device, placement, env, prompt, tokens=32, timeout=1
                     time.sleep(.2)
                 else:
                     raise TimeoutError("Timed out waiting for ROCm model load: "+log[-3000:])
+                load_seconds=time.monotonic()-started
                 body=json.dumps({"prompt":prompt,"n_predict":tokens,"temperature":0,"stream":False}).encode()
                 req=urllib.request.Request(f"http://127.0.0.1:{port}/completion",data=body,
                                           headers={"Content-Type":"application/json","Authorization":"Bearer "+key})
@@ -148,7 +185,7 @@ def complete(server, model, device, placement, env, prompt, tokens=32, timeout=1
                 if not isinstance(result.get("content"),str):
                     raise RuntimeError("Missing completion content.")
                 return {"device":device,"offload":offload,"content":result["content"],
-                        "timings":result.get("timings"),"runtime_verified":True}
+                        "timings":result.get("timings"),"load_seconds":round(load_seconds,3),"runtime_verified":True}
             finally:
                 if proc.poll() is None:
                     proc.terminate()
@@ -179,10 +216,7 @@ def main(argv=None):
         if selected is None: raise ValueError(f"ROCm device not found: {a.device}")
         result={"devices":found,"selected":selected}
         if a.model:
-            if re.search(r"-\d{5}-of-\d{5}\.gguf$",a.model.name,re.I):
-                raise ValueError("Split GGUF is not supported by this memory planner.")
-            from .gguf import read_gguf
-            manifest=read_gguf(a.model)
+            manifest=read_model(a.model)
             sizing=plan(manifest,selected["free_mib"],a.context,a.reserve_mib,a.cache,a.allow_hybrid)
             result["placement"]=sizing
             if a.prompt_file:
@@ -198,6 +232,7 @@ def main(argv=None):
 
 if __name__=="__main__":
     raise SystemExit(main())
+
 
 
 

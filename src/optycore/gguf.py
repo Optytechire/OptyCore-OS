@@ -59,7 +59,7 @@ def _value(stream: BinaryIO, kind: int):
     raise ValueError(f"Unsupported GGUF metadata type: {kind}.")
 
 
-def read_gguf(path: Path) -> dict:
+def read_gguf(path: Path, *, require_architecture: bool = True) -> dict:
     """Return selected identity and sizing metadata from a GGUF v3 file."""
     path = Path(path)
     if not path.is_file() or path.is_symlink():
@@ -79,7 +79,7 @@ def read_gguf(path: Path) -> dict:
             key = _string(stream)
             kind = _number(stream, "I")
             value = _value(stream, kind)
-            if key == "general.architecture" or key == "general.name" or key == "general.parameter_count" or key == "general.file_type" or key.endswith((
+            if key in ("split.no", "split.count", "split.tensors.count") or key == "general.architecture" or key == "general.name" or key == "general.parameter_count" or key == "general.file_type" or key.endswith((
                 ".context_length", ".block_count", ".embedding_length",
                 ".attention.head_count", ".attention.head_count_kv",
                 ".attention.key_length", ".attention.value_length",
@@ -87,7 +87,7 @@ def read_gguf(path: Path) -> dict:
                 if isinstance(value, (str, int, float)):
                     selected[key] = value
     architecture = selected.get("general.architecture")
-    if not isinstance(architecture, str) or not architecture:
+    if require_architecture and (not isinstance(architecture, str) or not architecture):
         raise ValueError("GGUF file has no general.architecture metadata.")
     return {
         "format": "GGUF",
@@ -100,3 +100,5 @@ def read_gguf(path: Path) -> dict:
         "metadata": selected,
         "load_verified": False,
     }
+
+

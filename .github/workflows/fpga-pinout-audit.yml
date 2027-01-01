@@ -5,6 +5,8 @@ on:
       - 'accelerator-lab/hardware/audit_fpga_pinout.py'
       - 'accelerator-lab/hardware/main_pcie.py'
       - 'accelerator-lab/hardware/main_package.py'
+      - 'accelerator-lab/hardware/main_ddr3.py'
+      - 'accelerator-lab/hardware/main_power.py'
       - 'accelerator-lab/test_main_package.py'
       - 'accelerator-lab/test_fpga_pinout.py'
       - '.github/workflows/fpga-pinout-audit.yml'
