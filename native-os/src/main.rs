@@ -32,6 +32,62 @@ pub struct SystemTable {
     stderr: usize,
     runtime: usize,
     boot: *const BootServices,
+    table_count:usize,
+    config_tables:*const ConfigTable,
+}
+#[repr(C)]
+struct ConfigTable{guid:[u8;16],pointer:usize}
+const ACPI_GUID:[u8;16]=[0x71,0xe8,0x68,0x88,0xf1,0xe4,0xd3,0x11,0xbc,0x22,0x00,0x80,0xc7,0x3c,0x88,0x81];
+const _:()=assert!(core::mem::offset_of!(SystemTable,config_tables)==112);
+fn acpi_pointer(table:*const SystemTable)->Option<usize>{
+    let (n,p)=unsafe{((*table).table_count,(*table).config_tables)};
+    if n>1024||p.is_null(){return None;}
+    let entries=unsafe{slice::from_raw_parts(p,n)};
+    Some(entries.iter().find(|t|t.guid==ACPI_GUID)?.pointer)
+}
+// Firmware identity mappings are still in use. Only read ACPI reclaim/NVS
+// ranges from the captured map; never dereference arbitrary MMIO addresses.
+fn acpi_bytes(map:&[u8],stride:usize,address:u64,n:usize)->Option<&[u8]>{
+    if address==0||stride<40||n==0||address.checked_add(n as u64)?>usize::MAX as u64{return None;}
+    for d in map.chunks_exact(stride){
+        let kind=u32::from_le_bytes(d[..4].try_into().ok()?);
+        if kind!=9&&kind!=10{continue;}
+        let start=u64::from_le_bytes(d[8..16].try_into().ok()?);
+        let pages=u64::from_le_bytes(d[24..32].try_into().ok()?);
+        let end=start.checked_add(pages.checked_mul(4096)?)?;
+        if start<=address&&address.checked_add(n as u64)?<=end{
+            return Some(unsafe{slice::from_raw_parts(address as *const u8,n)});
+        }
+    }None
+}
+fn discover_iommu(map:&[u8],stride:usize,rsdp:usize)->Option<usize>{
+    use optycore_native::iommu::*;
+    let root=acpi_bytes(map,stride,rsdp as u64,36)?;
+    let address=xsdt_address(root)?;
+    let n=sdt_len(acpi_bytes(map,stride,address,36)?)?;
+    let table=acpi_bytes(map,stride,address,n)?;
+    let mut count=0usize;
+    for addr in xsdt_entries(table)?{
+        let Some(header)=acpi_bytes(map,stride,addr,36)else{continue;};
+        if &header[..4]!=b"DMAR"&&&header[..4]!=b"IVRS"{continue;}
+        let Some(len)=sdt_len(header)else{continue;};
+        let Some(data)=acpi_bytes(map,stride,addr,len)else{continue;};
+        count+=units(data,|u|match u.vendor{Vendor::Intel=>serial("NATIVE_DMAR_UNIT\r\n"),Vendor::Amd=>serial("NATIVE_IVRS_UNIT\r\n")})?;
+    }
+    Some(count)
+}
+fn memory_policy_smoke(first:u64)->bool{
+    use optycore_native::accelerator_memory::*;
+    let Ok(mut v)=Vram::<8>::new(16*1024*1024*1024,256*1024*1024)else{return false;};
+    let Ok(a)=v.reserve(1,1024*1024,65536)else{return false;};
+    let Ok(b)=v.reserve(2,8192,PAGE)else{return false;};
+    if a.offset==b.offset||v.release(2,a).is_ok()||v.release(1,a).is_err(){return false;}
+    let requester=Requester{segment:0,bus:1,slot:0,function:0};
+    let Ok(mut d)=DmaDomain::<4>::new(requester,1,39)else{return false;};
+    let p=Pinned{owner:1,physical:first,len:4*PAGE};
+    let Ok(mapping)=d.plan(p,0x100000,4*PAGE,Permission::DeviceRead)else{return false;};
+    if d.hardware_dma_enabled()||d.plan(p,0x100000,4*PAGE,Permission::DeviceWrite).is_ok(){return false;}
+    d.unplan(requester,mapping).is_ok()
 }
 const _: () = assert!(core::mem::offset_of!(SystemTable, boot) == 96);
 const _: () = assert!(core::mem::offset_of!(BootServices, get_memory_map) == 56);
@@ -78,7 +134,7 @@ impl optycore_native::pci::ConfigRead for LegacyPci {
         value
     }
 }
-#[cfg(feature="real-model")]
+#[cfg(all(feature="real-model",not(feature="appliance-model")))]
 fn real_model() -> bool {
     use optycore_native::transformer::{Model,State,generate};
     static mut STATE:State=State::new();
@@ -102,7 +158,24 @@ fn real_model() -> bool {
     }
     true
 }
+#[cfg(feature="appliance-model")]
+fn real_model()->bool{
+    use optycore_native::transformer::{Model,State,generate,KV_CACHE_BYTES};
+    static mut STATE:State=State::new();
+    let weights=include_bytes!("../build/model/q4_0.gguf");
+    let tokenizer=include_bytes!("../build/model/tok512.bin");
+    let Some(model)=Model::load_gguf(weights)else{return false;};
+    let mut output=[0u8;512];let state=unsafe{&mut *ptr::addr_of_mut!(STATE)};
+    let Some(n)=generate(&model,state,tokenizer,&mut output,20)else{return false;};
+    let Ok(text)=core::str::from_utf8(&output[..n])else{return false;};
+    serial("NATIVE_PRELOADED_MODEL_TEXT: ");serial(text);serial("\r\n");
+    if text.starts_with("Once upon a time")&&KV_CACHE_BYTES==20480{
+        serial("NATIVE_APPLIANCE_MODEL_OK\r\n");return true;
+    }false
+}
 fn halt() -> ! {
+    #[cfg(feature="vm-test")]
+    unsafe{asm!("out dx, eax",in("dx") 0xf4u16,in("eax") 0x10u32,options(nomem,nostack,preserves_flags));}
     loop { unsafe { asm!("cli", "hlt", options(nomem, nostack)); } }
 }
 #[panic_handler]
@@ -113,6 +186,7 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
     serial_init();
     serial("OPTYCORE_UEFI_ENTRY\r\n");
     if table.is_null() { return INVALID_PARAMETER; }
+    let rsdp=acpi_pointer(table);
     let boot = unsafe { (*table).boot };
     if boot.is_null() { return INVALID_PARAMETER; }
     let get_map = unsafe { (*boot).get_memory_map };
@@ -143,6 +217,8 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
         let (Some(first),Some(second))=(frames.reserve(4),frames.reserve(4)) else {halt();};
         if first==second || first<0x100000 || second<0x100000 {halt();}
         serial("NATIVE_FRAME_RESERVATION_OK\r\n");
+        if memory_policy_smoke(first){serial("NATIVE_VRAM_DMA_POLICY_OK\r\n");}
+        if rsdp.and_then(|p|discover_iommu(map,stride,p)).unwrap_or(0)>0{serial("NATIVE_IOMMU_DISCOVERY_OK\r\n");}
         let mut count=0usize;
         let mut gpu_devices=[None;16];let mut gpu_count=0usize;
         optycore_native::pci::enumerate(&mut LegacyPci,|device| {

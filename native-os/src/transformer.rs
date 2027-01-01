@@ -1,7 +1,7 @@
 //! Bounded, allocation-free scalar FP32 decoder for the public Stories260K
 //! legacy llama2.c checkpoint. Model math follows the published Llama architecture.
 //! Independent Rust implementation; reference format: karpathy/llama2.c (MIT).
-use crate::gguf::{Gguf,Tensor};
+use crate::gguf::{Gguf,Tensor,half,to_half};
 const D:usize=64; const L:usize=5; const H:usize=8; const KV:usize=32;
 const V:usize=512; const MAX_FF:usize=256; const CONTEXT:usize=32;
 pub struct Model<'a> {
@@ -79,7 +79,7 @@ impl<'a> Model<'a> {
     fn mat(&self,offset:usize,input:&[f32],output:&mut [f32])->Option<()> {
         if self.bytes.is_empty(){
             let (_,t)=self.regions.iter().flatten().find(|(base,_)|*base==offset)?;
-            return t.matvec(input,output);
+            return t.matvec_i8(input,output);
         }
         for (row,dst) in output.iter_mut().enumerate() {
             let mut s=0.;
@@ -109,7 +109,7 @@ impl<'a> Model<'a> {
                 let rotate=|a:&mut [f32]| {let x=a[i];let y=a[i+1];a[i]=x*c-y*s;a[i+1]=x*s+y*c;};
                 rotate(&mut q);if i<KV {rotate(&mut k);}
             }
-            state.keys[layer][pos]=k;state.values[layer][pos]=v;
+            for i in 0..KV{state.keys[layer][pos][i]=to_half(k[i])?;state.values[layer][pos][i]=to_half(v[i])?;}
             let mut att=[0.;D];
             for h in 0..H {
                 let qi=h*head;let ki=(h/2)*head;
@@ -117,7 +117,7 @@ impl<'a> Model<'a> {
                 let scale=libm::sqrtf(head as f32);
                 for t in 0..=pos {
                     let mut sum=0.;
-                    for j in 0..head {sum+=q[qi+j]*state.keys[layer][t][ki+j];}
+                    for j in 0..head {sum+=q[qi+j]*half(state.keys[layer][t][ki+j]);}
                     scores[t]=sum/scale;
                 }
                 let max=scores[..=pos].iter().copied().fold(f32::NEG_INFINITY,f32::max);
@@ -126,7 +126,7 @@ impl<'a> Model<'a> {
                 if !sum.is_finite() || sum<=0. {return None;}
                 for t in 0..=pos {
                     let a=scores[t]/sum;
-                    for j in 0..head {att[qi+j]+=a*state.values[layer][t][ki+j];}
+                    for j in 0..head {att[qi+j]+=a*half(state.values[layer][t][ki+j]);}
                 }
             }
             let mut residual=[0.;D];self.mat(self.o+layer*D*D,&att,&mut residual)?;
@@ -148,8 +148,9 @@ impl<'a> Model<'a> {
         Some(best)
     }
 }
-pub struct State {position:usize,keys:[[[f32;KV];CONTEXT];L],values:[[[f32;KV];CONTEXT];L]}
-impl State {pub fn reset(&mut self){self.position=0;} pub const fn new()->Self {Self{position:0,keys:[[[0.;KV];CONTEXT];L],values:[[[0.;KV];CONTEXT];L]}}}
+pub struct State {position:usize,keys:[[[u16;KV];CONTEXT];L],values:[[[u16;KV];CONTEXT];L]}
+pub const KV_CACHE_BYTES:usize=2*L*CONTEXT*KV*core::mem::size_of::<u16>();
+impl State {pub fn reset(&mut self){self.position=0;} pub const fn new()->Self {Self{position:0,keys:[[[0;KV];CONTEXT];L],values:[[[0;KV];CONTEXT];L]}}}
 /// Decode one token from the legacy tokenizer file; no arbitrary prompt encoding yet.
 pub fn piece(bytes:&[u8],id:usize)->Option<&[u8]> {
     if id>=V {return None;}
@@ -180,6 +181,7 @@ pub fn generate(model:&Model<'_>,state:&mut State,tokenizer:&[u8],out:&mut [u8],
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn fp16_cache_size(){assert_eq!(KV_CACHE_BYTES,20480);assert_eq!(core::mem::size_of::<State>(),20488);}
     #[test] fn invalid_checkpoint(){assert!(Model::load(&[0;28]).is_none());}
     #[test] fn truncated_vocab(){assert!(piece(&[0;10],0).is_none());}
 }

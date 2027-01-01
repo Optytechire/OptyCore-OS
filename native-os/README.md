@@ -88,3 +88,31 @@ https://huggingface.co/karpathy/tinyllamas/tree/0bd21da7698eaf29a0d7de3992de8a46
   firmware, IOMMU mappings, queues and native driver development.
 
 Reference: https://github.com/ggml-org/ggml/blob/master/docs/gguf.md
+
+## v0.4: memory policy, IOMMU discovery and preloaded appliance
+
+- The VRAM allocator owns page-aligned address-space reservations, distinct
+  owners, handles with monotonic identities and bounded reusable entries.
+  Its capacity in the smoke test is simulated; no physical VRAM is assigned.
+- DMA policy validates requester, ownership, page alignment, address width,
+  overlap, permission and mapping lifetime. It is not a hardware DMA mapper.
+  Hardware bus mastering remains untouched. Pinned ranges are software
+  reservations, not verified DMA pins. No page-table or IOTLB programming.
+- UEFI ACPI 2 RSDP/XSDT discovery verifies checksums and limits reads to ACPI
+  reclaim/NVS descriptors. DMAR and IVRS parsers enumerate register units.
+  The VM has an emulated Intel IOMMU; AMD IVRS is tested with fixtures.
+  The native kernel does not enable translation or interrupt remapping yet.
+- FP16 KV cache stores 20,480 bytes instead of 40,960 for the fixed 32-token
+  Stories260K runtime. Quantized matvec prequantizes each 32-value activation
+  block once, accumulates INT8×INT4/INT8 in INT32, rescales to FP32.
+  Scalar reference remains available. No claimed throughput improvement
+  until measured on representative hardware.
+- The appliance feature embeds only the Q4_0 mixed GGUF model and tokenizer
+  in an EFI executable and automatically generates a short completion at boot,
+  without a filesystem model load or Linux. No general assistant interface.
+  CI tests a VM-only variant using an explicit QEMU debug-exit port and
+  separately builds a standalone unsigned experimental EFI with no such port.
+  Only use an emulator for now.
+
+References: UEFI 2.10 configuration tables; QEMU intel-iommu device;
+Intel VT-d DMAR and AMD IOMMU IVRS ACPI formats.

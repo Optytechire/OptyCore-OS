@@ -92,6 +92,37 @@ impl<'a> Tensor<'a>{
             Kind::Q4_0=>{let d=half(u16::from_le_bytes([bytes[0],bytes[1]]));let q=bytes[2+j%16];let q=if j<16{q&15}else{q>>4};d*((q as i8-8)as f32)}
             Kind::Q8_0=>half(u16::from_le_bytes([bytes[0],bytes[1]]))*((bytes[2+j]as i8)as f32)})
     }
+    /// Quantize activation blocks once and reuse across output rows. Scalar
+    /// integer accumulator, FP32 block rescaling; reference matvec retained.
+    pub fn matvec_i8(self,input:&[f32],output:&mut[f32])->Option<()>{
+        if !matches!(self.kind,Kind::Q4_0|Kind::Q8_0)||input.len()>256||input.len()%32!=0{
+            return self.matvec(input,output);
+        }
+        if self.rank>2||self.dims[0]!=input.len()||self.dims[1]!=output.len(){return None;}
+        let mut activations=[[0i8;32];8];let mut scales=[0f32;8];
+        for (j,chunk) in input.chunks_exact(32).enumerate(){
+            let mut max=0f32;for &x in chunk{if !x.is_finite(){return None;}max=max.max(x.abs());}
+            let scale=max/127.;scales[j]=scale;
+            if scale!=0.{for (i,&x) in chunk.iter().enumerate(){let v=x/scale;
+                activations[j][i]=((v+if v>=0.{0.5}else{-0.5})as i32).clamp(-127,127)as i8;}}
+        }
+        let (_,b)=self.kind.block();let blocks=input.len()/32;
+        for (row,dst) in output.iter_mut().enumerate(){
+            let mut sum=0.;
+            for j in 0..blocks{
+                let at=(row*blocks+j).checked_mul(b)?;let block=self.data.get(at..at+b)?;
+                let scale=half(u16::from_le_bytes([block[0],block[1]]));
+                let mut part=0i32;
+                for i in 0..32{
+                    let q=if self.kind==Kind::Q8_0{block[2+i]as i8}else{
+                        let v=block[2+i%16];(if i<16{v&15}else{v>>4})as i8-8};
+                    part+=i32::from(q)*i32::from(activations[j][i]);
+                }
+                sum+=(part as f32)*scale*scales[j];
+            }
+            if !sum.is_finite(){return None;}*dst=sum;
+        }Some(())
+    }
     pub fn matvec(self,input:&[f32],output:&mut[f32])->Option<()>{
         if self.rank>2||self.dims[0]!=input.len()||self.dims[1]!=output.len(){return None;}
         let (n,b)=self.kind.block();let blocks=input.len()/n;
@@ -110,6 +141,23 @@ impl<'a> Tensor<'a>{
         }Some(())
     }
 }
+/// Convert finite FP32 to binary16, round-to-nearest-even; reject overflow.
+pub fn to_half(x:f32)->Option<u16>{
+    let bits=x.to_bits();let sign=((bits>>16)&0x8000)as u16;
+    let e=((bits>>23)&255)as i32;let frac=bits&0x7fffff;
+    if e==255{return None;}if e==0{return Some(sign);}
+    let he=e-112;
+    if he>=31{return None;}
+    if he<=0{
+        if he< -10{return Some(sign);}
+        let full=frac|0x800000;let shift=(14-he)as u32;
+        let q=full>>shift;let rem=full&((1u32<<shift)-1);let mid=1u32<<(shift-1);
+        return Some(sign|((q+u32::from(rem>mid||(rem==mid&&q&1!=0)))as u16));
+    }
+    let q=((he as u32)<<10)|(frac>>13);let rem=frac&8191;
+    let rounded=q+u32::from(rem>4096||(rem==4096&&q&1!=0));
+    if rounded>=0x7c00{return None;}Some(sign|rounded as u16)
+}
 pub fn half(h:u16)->f32{
     let sign=((h as u32)&0x8000)<<16;let exponent=(h>>10)&31;let fraction=(h&1023)as u32;
     if exponent==0{if fraction==0{return f32::from_bits(sign);}let value=(fraction as f32)*0.000000059604644775390625;return if sign!=0{-value}else{value};}
@@ -122,5 +170,13 @@ mod tests{
     #[test]fn half_values(){assert_eq!(half(0x3c00),1.);assert_eq!(half(0xc000),-2.);assert_eq!(half(1),5.9604645e-8);}
     #[test]fn q4_order(){let mut data=[0x98u8;18];data[..2].copy_from_slice(&0x3c00u16.to_le_bytes());let t=Tensor{kind:Kind::Q4_0,dims:[32,1,1,1],rank:2,data:&data};assert_eq!(t.value(0),Some(0.));assert_eq!(t.value(16),Some(1.));let mut out=[0.];t.matvec(&[1.;32],&mut out).unwrap();assert_eq!(out,[16.]);}
     #[test]fn q8_signed(){let mut data=[255;34];data[..2].copy_from_slice(&0x3800u16.to_le_bytes());let t=Tensor{kind:Kind::Q8_0,dims:[32,1,1,1],rank:2,data:&data};let mut out=[0.];t.matvec(&[1.;32],&mut out).unwrap();assert_eq!(out,[-16.]);}
+    #[test]fn half_roundtrip(){for h in 0..=u16::MAX{let v=half(h);if v.is_finite(){assert_eq!(to_half(v),Some(h));}}}
+    #[test]fn int8_activation_dot(){
+        let mut data=[255;34];data[..2].copy_from_slice(&0x3800u16.to_le_bytes());
+        let t=Tensor{kind:Kind::Q8_0,dims:[32,1,1,1],rank:2,data:&data};
+        let inp=core::array::from_fn::<_,32,_>(|i|i as f32/32.0-0.5);
+        let(mut a,mut b)=([0.],[0.]);t.matvec(&inp,&mut a).unwrap();t.matvec_i8(&inp,&mut b).unwrap();
+        assert!((a[0]-b[0]).abs()<0.1);
+    }
     #[test]fn reject_truncated(){assert!(Gguf::parse(b"GGUF").is_none());}
 }

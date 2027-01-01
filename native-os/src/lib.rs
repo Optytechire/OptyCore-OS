@@ -102,3 +102,6 @@ pub mod pci;
 pub mod transformer;
 
 pub mod gguf;
+
+pub mod accelerator_memory;
+pub mod iommu;

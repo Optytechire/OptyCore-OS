@@ -20,6 +20,8 @@ codegen-units = 1
 
 [features]
 real-model = ["dep:libm"]
+appliance-model = ["real-model"]
+vm-test = []
 
 [dependencies]
 libm = { version = "=0.2.15", optional = true }
