@@ -137,3 +137,20 @@ vvp build/tb_axi_lite
 
 No PCB schematic, vendor endpoint IP, physical timing, or board manufacture
 is certified.
+
+### Physical AMD kernel diagnostic and AXI mapping
+
+On 2027-01-01, the native Windows OpenCL loader test executed the shipped kernel
+on an AMD GPU reported by its driver as `gfx1200`: 132 of 132 vectors matched
+the Python reference. This verifies the kernel on that device, not the full
+PyOpenCL Linux backend or speed. The diagnostic uses the installed driver,
+does not require pyopencl, and does not change driver configuration:
+
+```powershell
+$env:PYTHONPATH = "../src"
+python probe_native_opencl.py
+```
+
+The PyOpenCL integration is tested separately using POCL CPU in CI. The optional
+AXI bridge synthesis target is `yosys -s hardware/synth_axi_xc7.ys` (architecture
+resource mapping only).

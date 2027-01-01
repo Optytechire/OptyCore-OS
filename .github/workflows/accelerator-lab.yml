@@ -53,6 +53,8 @@ jobs:
         run: |
           yosys -s hardware/synth_xc7.ys > build/synthesis.log
           python3 hardware/synthesis_report.py build/fixture_mmio_xc7.json --out build/synthesis_summary.json
+          yosys -s hardware/synth_axi_xc7.ys > build/axi_synthesis.log
+          python3 hardware/synthesis_report.py build/axi_xc7.json --top axi_lite_bridge --out build/axi_synthesis_summary.json
       - uses: actions/upload-artifact@v4
         with:
           name: accelerator-synthesis
@@ -60,6 +62,9 @@ jobs:
             accelerator-lab/build/synthesis.log
             accelerator-lab/build/synthesis_summary.json
             accelerator-lab/build/fixture_mmio_xc7.json
+            accelerator-lab/build/axi_synthesis.log
+            accelerator-lab/build/axi_synthesis_summary.json
+            accelerator-lab/build/axi_xc7.json
       - name: ONNX importer and float-reference comparison
         run: |
           python3 -m venv "$RUNNER_TEMP/onnx-venv"
