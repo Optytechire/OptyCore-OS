@@ -1,0 +1,105 @@
+{
+  "revision": "A2",
+  "status": "architecture_review",
+  "device": "XC2VE3858-2MSESSVA2112",
+  "family": "AMD Versal AI Edge Series Gen 2",
+  "package": "SSVA2112",
+  "reference": "AMD VEK385 UG1712",
+  "memory": {
+    "type": "LPDDR5X",
+    "memory_model": "unified",
+    "separate_vram": false,
+    "topology": "SoC shared physical memory via NoC2",
+    "component": "MT62F1G32D2DS-023 WT:C",
+    "components": 5,
+    "component_capacity_gib": 4,
+    "pool_capacity_gib": 20,
+    "width_bits": 160,
+    "reference_rate_mbps": 8533,
+    "channels": [
+      {
+        "index": 1,
+        "banks": [
+          700,
+          701,
+          702
+        ],
+        "width_bits": 32,
+        "capacity_gib": 4
+      },
+      {
+        "index": 2,
+        "banks": [
+          703,
+          704,
+          705
+        ],
+        "width_bits": 32,
+        "capacity_gib": 4
+      },
+      {
+        "index": 3,
+        "banks": [
+          707,
+          708,
+          709
+        ],
+        "width_bits": 32,
+        "capacity_gib": 4
+      },
+      {
+        "index": 4,
+        "banks": [
+          710,
+          711,
+          712
+        ],
+        "width_bits": 32,
+        "capacity_gib": 4
+      },
+      {
+        "index": 5,
+        "banks": [
+          713,
+          714,
+          715
+        ],
+        "width_bits": 32,
+        "capacity_gib": 4
+      }
+    ],
+    "reference_impedance_ohm": 40,
+    "host_memory_coherence_claimed": false,
+    "lpddr6_status": "future only; controller compatibility not verified"
+  },
+  "pcie": {
+    "reference_modes": [
+      "Gen5 x4",
+      "Gen4 x8",
+      "Gen3 x8"
+    ],
+    "host_dma_required": true
+  },
+  "compute": {
+    "cpu": "Arm Cortex-A78",
+    "real_time": "Arm Cortex-R52",
+    "ai": "AI Engines",
+    "programmable_logic": true,
+    "noc": "NoC2"
+  },
+  "pinout_audited": false,
+  "routed": false,
+  "manufacturing_ready": false,
+  "retired": [
+    "A0 Artix-7/DDR3",
+    "A1 Kintex UltraScale+/DDR4 concept"
+  ],
+  "sources": {
+    "memory": "https://docs.amd.com/r/en-US/ug1712-vek385-eval-bd/LPDDR5X-Component-Memory",
+    "device": "https://docs.amd.com/r/en-US/ug1712-vek385-eval-bd/Versal-Device",
+    "power": "https://docs.amd.com/r/en-US/ug1712-vek385-eval-bd/Board-Power-System",
+    "noc": "https://www.amd.com/en/products/adaptive-socs-and-fpgas/intellectual-property/noc2.html",
+    "coherence": "https://docs.amd.com/r/en-US/am026-versal-ai-edge-prime-gen2-trm/System-Memory-Coherent-Route",
+    "pcie": "https://www.amd.com/content/dam/amd/en/documents/products/adaptive-socs-and-fpgas/boards-kits/product-briefs/vek385-evaluation-kit-product-brief.pdf"
+  }
+}

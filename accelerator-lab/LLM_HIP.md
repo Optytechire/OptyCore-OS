@@ -77,3 +77,8 @@ layer offload does not imply every allocation or operation is on GPU.
 A bounded retry mechanism now reduces the layer request only on explicit
 GPU allocation OOM, only when hybrid is authorized, and never to zero.
 Retry logic is unit tested; the full repeat succeeded without a retry.
+
+A further physical test with existing Gemma 3 27B QAT Q4_0 weights
+(15,567,396,544 bytes), manually selected 24/63 layers at context 512:
+24 generated tokens, 3.39 tokens/s, load 55.125 s. This was an explicit
+manual hybrid test, not yet support in the automated memory planner.

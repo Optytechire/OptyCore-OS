@@ -1,0 +1,98 @@
+{
+  "reference": "UG1712 Table 1, selected rails only",
+  "input_reference_v": 12,
+  "rails": [
+    {
+      "net": "VCC_FPD",
+      "volts": 0.88,
+      "reference_max_a": 24,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCC_LPD",
+      "volts": 0.88,
+      "reference_max_a": 6,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCCAUX_LPD",
+      "volts": 1.5,
+      "reference_max_a": 2,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCC_SOC_IO",
+      "volts": 0.8,
+      "reference_max_a": 30,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCCAUX",
+      "volts": 1.5,
+      "reference_max_a": 5,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCC_MMD",
+      "volts": 0.8,
+      "reference_max_a": 6,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCCO_7xx_LP5",
+      "volts": 1.0,
+      "reference_max_a": 10,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCCINT",
+      "volts": 0.8,
+      "reference_max_a": 90,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCC_RAM",
+      "volts": 0.8,
+      "reference_max_a": 2,
+      "custom_required_a": null
+    },
+    {
+      "net": "GTYP_AVCC",
+      "volts": 0.92,
+      "reference_max_a": 4,
+      "custom_required_a": null
+    },
+    {
+      "net": "GTYP_AVCCAUX",
+      "volts": 1.5,
+      "reference_max_a": 0.5,
+      "custom_required_a": null
+    },
+    {
+      "net": "GTYP_AVTT",
+      "volts": 1.2,
+      "reference_max_a": 4,
+      "custom_required_a": null
+    },
+    {
+      "net": "VCC_AIE",
+      "volts": 0.8,
+      "reference_max_a": 90,
+      "custom_required_a": null
+    },
+    {
+      "net": "LP5_VDDH_1V05",
+      "volts": 1.05,
+      "reference_max_a": 5,
+      "custom_required_a": null
+    },
+    {
+      "net": "LP5_VDDQ_0V5",
+      "volts": 0.5,
+      "reference_max_a": 0.5,
+      "custom_required_a": null
+    }
+  ],
+  "sequencing_validated": false,
+  "power_tree_complete": false
+}
