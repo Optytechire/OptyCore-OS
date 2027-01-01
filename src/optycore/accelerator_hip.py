@@ -1,5 +1,6 @@
 """AMD HIP module backend; requires a trusted device-specific compiled code object."""
 import ctypes as C
+import copy
 import os
 from pathlib import Path
 from .accelerator import validate, _integer
@@ -64,40 +65,71 @@ def memory_probe(index=0):
         hip.free(p)
 
 
-def run_hip(plan, inputs, code_object, index=0):
-    validate(plan)
-    if not isinstance(inputs,(list,tuple)) or len(inputs)!=plan["inputs"] or not all(_integer(v,-128,127) for v in inputs):
-        raise ValueError("expected signed int8 input vector")
-    path=Path(code_object)
-    if not path.is_file() or path.suffix.lower() not in (".hsaco",".co"):
-        raise ValueError("pass a trusted locally built HIP code object (.hsaco or .co)")
-    hip=HIP(); name=hip.device(index)
-    P,I=C.c_void_p,C.c_int32
-    module=P(); kernel=P()
-    hip.check(hip.load(C.byref(module),os.fsencode(path.resolve())))
-    mem=[]
-    def alloc(size):
-        p=hip.buffer(size); mem.append(p); return p
-    def upload(values,ctype):
-        arr=(ctype*len(values))(*values); p=alloc(C.sizeof(arr))
-        hip.check(hip.copy(p,arr,C.sizeof(arr),1)); return p
-    try:
-        hip.check(hip.function(C.byref(kernel),module,b"optycore_dense"))
-        x=upload(inputs,I)
-        for layer in plan["layers"]:
+class HIPNetwork:
+    """Single-caller context with resident immutable weights and reusable device buffers."""
+    def __init__(self,plan,code_object,index=0):
+        self.plan=validate(copy.deepcopy(plan))
+        path=Path(code_object)
+        if not path.is_file() or path.suffix.lower() not in (".hsaco",".co"):
+            raise ValueError("pass a trusted locally built HIP code object (.hsaco or .co)")
+        self.hip=HIP(); self.index=index; self.name=self.hip.device(index)
+        self.module=C.c_void_p(); self.kernel=C.c_void_p()
+        self.mem=[]; self.layers=[]; self.closed=False
+        try:
+            self.hip.check(self.hip.load(C.byref(self.module),os.fsencode(path.resolve())))
+            self.hip.check(self.hip.function(C.byref(self.kernel),self.module,b"optycore_dense"))
+            self.input=self.alloc(self.plan["inputs"]*4)
+            for layer in self.plan["layers"]:
+                m=layer["outputs"]
+                w=self.upload([v for row in layer["weights"] for v in row],C.c_int8)
+                b=self.upload(layer["bias"],C.c_int32); y=self.alloc(m*4)
+                self.layers.append((w,b,y,layer))
+        except Exception:
+            self.close()
+            raise
+
+    def alloc(self,size):
+        p=self.hip.buffer(size); self.mem.append(p); return p
+
+    def upload(self,values,ctype):
+        arr=(ctype*len(values))(*values); p=self.alloc(C.sizeof(arr))
+        self.hip.check(self.hip.copy(p,arr,C.sizeof(arr),1)); return p
+
+    def infer(self,inputs):
+        if self.closed: raise ValueError("HIP network is closed")
+        if not isinstance(inputs,(list,tuple)) or len(inputs)!=self.plan["inputs"] or not all(_integer(v,-128,127) for v in inputs):
+            raise ValueError("expected signed int8 input vector")
+        hip=self.hip; hip.check(hip.select(self.index))
+        P,I=C.c_void_p,C.c_int32
+        arr=(I*len(inputs))(*inputs)
+        hip.check(hip.copy(self.input,arr,C.sizeof(arr),1))
+        x=self.input
+        for w,b,y,layer in self.layers:
             m=layer["outputs"]
-            w=upload([v for row in layer["weights"] for v in row],C.c_int8)
-            b=upload(layer["bias"],I); y=alloc(m*4)
             args=[P(x.value),P(w.value),P(b.value),P(y.value),I(layer["inputs"]),I(m),
                   I(layer["multiplier"] or 0),I(int(layer["activation"]=="relu"))]
             params=(P*len(args))(*(C.cast(C.byref(v),P) for v in args))
-            hip.check(hip.launch(kernel,(m+63)//64,1,1,64,1,1,0,None,params,None))
-            hip.check(hip.sync()); x=y
-        result=(I*plan["outputs"])()
+            hip.check(hip.launch(self.kernel,(m+63)//64,1,1,64,1,1,0,None,params,None))
+            x=y
+        hip.check(hip.sync())
+        result=(I*self.plan["outputs"])()
         hip.check(hip.copy(result,x,C.sizeof(result),2))
-        return {"backend":"amd-hip","hardware_accelerated":True,"device":name,
-                "accumulators":list(result),"output_scale":plan["layers"][-1]["output_scale"]}
-    finally:
-        hip.sync()
-        for p in reversed(mem): hip.free(p)
-        hip.unload(module)
+        return {"backend":"amd-hip","hardware_accelerated":True,"device":self.name,
+                "accumulators":list(result),"output_scale":self.plan["layers"][-1]["output_scale"]}
+
+    def close(self):
+        if self.closed: return
+        self.closed=True
+        self.hip.select(self.index)
+        self.hip.sync()
+        for p in reversed(self.mem): self.hip.free(p)
+        self.mem.clear()
+        if self.module.value: self.hip.unload(self.module)
+
+    def __enter__(self): return self
+    def __exit__(self,*args): self.close()
+
+
+def run_hip(plan,inputs,code_object,index=0):
+    with HIPNetwork(plan,code_object,index) as session:
+        return session.infer(inputs)

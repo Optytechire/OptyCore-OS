@@ -109,12 +109,16 @@ jobs:
         working-directory: accelerator-lab
         run: |
           python3 hardware/generate_debug_adapter.py
+          python3 hardware/main_pcie.py
           git diff --exit-code -- hardware/pcb
-          python3 -m unittest -v test_debug_adapter
+          python3 -m unittest -v test_debug_adapter test_main_pcie
           mkdir -p build
           kicad-cli sch erc --severity-error --exit-code-violations -o build/debug-erc.rpt hardware/pcb/debug_adapter.kicad_sch
           kicad-cli pcb drc --severity-error --exit-code-violations -o build/debug-drc.rpt hardware/pcb/debug_adapter.kicad_pcb
           kicad-cli sch export netlist --format kicadxml -o build/debug-netlist.xml hardware/pcb/debug_adapter.kicad_sch
+          kicad-cli sch erc --severity-error --exit-code-violations -o build/main-pcie-erc.rpt hardware/pcb/main_pcie_slice.kicad_sch
+          kicad-cli sch export netlist --format kicadxml -o build/main-pcie-netlist.xml hardware/pcb/main_pcie_slice.kicad_sch
+          python3 hardware/check_main_netlist.py build/main-pcie-netlist.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -123,3 +127,5 @@ jobs:
             accelerator-lab/build/debug-erc.rpt
             accelerator-lab/build/debug-drc.rpt
             accelerator-lab/build/debug-netlist.xml
+            accelerator-lab/build/main-pcie-erc.rpt
+            accelerator-lab/build/main-pcie-netlist.xml

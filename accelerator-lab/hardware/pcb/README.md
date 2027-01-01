@@ -18,3 +18,7 @@ configuration, memory, stack-up and cooling must be reviewed before routing.
 `main_floorplan.kicad_pcb` is a provisional component-zone study on the
 F.Fab layer only. It deliberately has no Edge.Cuts outline, footprints, nets,
 PCIe contact fingers or traces, and must never be treated as a manufacturable file.
+
+The [main electrical design status](MAIN_A0_DESIGN.md) adds the PCIe slice
+and provisional capacitor placement, with reference rail requirements and
+explicit remaining release gates.

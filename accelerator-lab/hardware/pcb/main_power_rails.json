@@ -1,0 +1,16 @@
+{
+  "status": "reference voltages only; not a qualified power supply design",
+  "reference": "AMD UG952 v1.4 figures 1-42 and table 1-3",
+  "input": {"nominal_volts": 12, "connector": null, "fuse": null},
+  "rails": [
+    {"name": "VCCINT", "nominal_volts": 1.0, "required_current_a": null},
+    {"name": "VCCBRAM", "nominal_volts": 1.0, "required_current_a": null},
+    {"name": "VCCAUX", "nominal_volts": 1.8, "required_current_a": null},
+    {"name": "MGTAVCC", "nominal_volts": 1.0, "required_current_a": null},
+    {"name": "MGTAVTT", "nominal_volts": 1.2, "required_current_a": null},
+    {"name": "VCCO_CONFIG", "nominal_volts": 3.3, "required_current_a": null},
+    {"name": "VCCO_OTHER", "nominal_volts": null, "required_current_a": null},
+    {"name": "QSPI_VCC", "nominal_volts": null, "required_current_a": null},
+    {"name": "MEMORY_VDD", "nominal_volts": null, "required_current_a": null}
+  ]
+}

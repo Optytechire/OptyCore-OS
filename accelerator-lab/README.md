@@ -174,3 +174,18 @@ The [debug adapter](hardware/pcb/README.md) contains an actual passive routed
 KiCad schematic and PCB. The separate main floorplan contains no manufacturing
 outline, FPGA footprint or routed PCIe nets. The main accelerator is not ready
 for fabrication.
+
+## Sixth milestone: physical HIP inference and main-card PCIe schematic
+
+The CI-built gfx1200 module has been executed on the physical RX 9060 XT.
+132/132 one-shot vectors and 256/256 resident-session vectors matched the
+Python CPU reference. See [validation evidence](hip/VALIDATION.md).
+HIPNetwork retains the weights and layer buffers on the GPU between calls;
+use it as a single-caller context manager. No performance claim is made.
+
+The main-board [engineering draft](hardware/pcb/MAIN_A0_DESIGN.md) adds an
+electrical PCIe signal slice, a source-referenced pin map and provisional
+main-card capacitor placement. It is not a full FPGA/package or edge
+connector pinout, finished power circuit, routed PCIe PCB or manufacturing
+release. KiCad checks the schematic and the exported netlist against the
+documented mapping; only the separate debug adapter is routed.
