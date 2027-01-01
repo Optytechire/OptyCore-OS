@@ -1,0 +1,30 @@
+name: FPGA package pinout audit
+on:
+  push:
+    paths:
+      - 'accelerator-lab/hardware/audit_fpga_pinout.py'
+      - 'accelerator-lab/hardware/main_pcie.py'
+      - 'accelerator-lab/test_fpga_pinout.py'
+      - '.github/workflows/fpga-pinout-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: accelerator-lab
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v test_fpga_pinout
+      - name: Fetch official reference archive and audit exact package
+        run: |
+          mkdir -p build/pinout
+          curl --fail --location --retry 2 --max-time 120 'https://download.amd.com/adaptive-socs-and-fpgas/developer/adaptive-socs-and-fpgas/package-pinout-files/a7packages/a7all.zip' -o build/a7all.zip
+          python3 -m hardware.audit_fpga_pinout build/a7all.zip --out build/pinout
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xc7a200t-fbg676-symbol-review
+          path: accelerator-lab/build/pinout/
