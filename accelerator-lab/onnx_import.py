@@ -25,7 +25,7 @@ def _shape(value):
     return dimensions[1].dim_value
 
 
-def import_model(model, scales):
+def import_model(model, scales=None):
     """Lower single-input, single-output sequential Gemm[/Relu] graphs."""
     import onnx
     from onnx import TensorProto, helper, numpy_helper
@@ -55,7 +55,8 @@ def import_model(model, scales):
     if graph.input[0].name in tensors:
         raise ValueError("input cannot also be initializer")
     onnx.checker.check_model(model)
-    scale_list = list(scales)
+    scale_list = ([1.0] * sum(n.op_type == "Gemm" for n in graph.node)
+                  if scales is None else list(scales))
     if not scale_list or len(scale_list) > MAX_LAYERS or any(
         type(s) not in (int, float) or not math.isfinite(s) or s <= 0 for s in scale_list
     ):
@@ -123,16 +124,28 @@ def load_onnx(path, scales):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("--scales", nargs="+", required=True, type=float)
+    scaling = parser.add_mutually_exclusive_group(required=True)
+    scaling.add_argument("--scales", nargs="+", type=float)
+    scaling.add_argument("--calibration", type=Path, help="JSON list of representative input vectors")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     try:
         model = load_onnx(args.model, args.scales)
+        report = None
+        if args.calibration:
+            from calibration import calibrate
+            with args.calibration.open("rb") as f:
+                raw = f.read(MAX_FILE_BYTES+1)
+            if len(raw) > MAX_FILE_BYTES:
+                raise ValueError("calibration file exceeds research import limit")
+            model, report = calibrate(model, json.loads(raw))
         plan = compile_network(model)
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out/"imported.json").write_text(json.dumps(model, indent=2)+"\n", encoding="utf-8")
         (args.out/"network.json").write_text(json.dumps(plan, indent=2)+"\n", encoding="utf-8")
         (args.out/"network.sv").write_text(emit_network(plan), encoding="utf-8")
+        if report is not None:
+            (args.out/"calibration.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
     except (ImportError, OSError, ValueError, OverflowError) as exc:
         parser.exit(2, f"ONNX import: {exc}\n")
     print(f"Compiled {len(plan['layers'])} ONNX Gemm layers")

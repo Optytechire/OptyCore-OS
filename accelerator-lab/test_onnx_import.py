@@ -1,5 +1,6 @@
 import copy
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +47,18 @@ class OnnxTests(unittest.TestCase):
             self.assertEqual(import_model(self.model,self.scales),load_onnx(p,self.scales))
             self.assertEqual(main([str(p),"--scales","0.125","0.0625","--out",str(Path(d)/"build")]),0)
             self.assertTrue((Path(d)/"build/network.sv").is_file())
+
+    def test_calibration_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"test.onnx"
+            samples=Path(d)/"samples.json"
+            self.onnx.save(self.model,p)
+            samples.write_text(json.dumps([[0.5,-0.5],[-0.5,0.5],[1,-1]]))
+            out=Path(d)/"build"
+            self.assertEqual(main([str(p),"--calibration",str(samples),"--out",str(out)]),0)
+            report=json.loads((out/"calibration.json").read_text())
+            self.assertEqual(report["sample_count"],3)
+            self.assertLess(report["max_absolute_error"],0.03)
 
     def test_external_rejected(self):
         model=copy.deepcopy(self.model)

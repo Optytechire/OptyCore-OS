@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   simulation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       PYTHONPATH: ${{ github.workspace }}/src
@@ -25,18 +25,15 @@ jobs:
         working-directory: accelerator-lab
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Python reference and compiler
         run: |
           python3 -m unittest -v
           python3 compiler.py examples/dense.json --out build
           python3 network.py examples/network.json --out build --vectors
           python3 -m optycore accelerator-run build/network.json 4 -4
-      - name: ONNX importer and float-reference comparison
-        run: |
-          python3 -m venv "$RUNNER_TEMP/onnx-venv"
-          "$RUNNER_TEMP/onnx-venv/bin/python" -m pip install -r requirements-onnx.txt
-          "$RUNNER_TEMP/onnx-venv/bin/python" -c 'import onnx; print(onnx.__version__)'
-          "$RUNNER_TEMP/onnx-venv/bin/python" -m unittest -v test_onnx_import
       - name: Existing OptyCore runtime tests
         working-directory: ${{ github.workspace }}
         run: python3 -m unittest discover -s tests -v
@@ -61,3 +58,9 @@ jobs:
             accelerator-lab/build/synthesis.log
             accelerator-lab/build/synthesis_summary.json
             accelerator-lab/build/fixture_mmio_xc7.json
+      - name: ONNX importer and float-reference comparison
+        run: |
+          python3 -m venv "$RUNNER_TEMP/onnx-venv"
+          "$RUNNER_TEMP/onnx-venv/bin/python" -m pip install --only-binary=:all: -r requirements-onnx.txt
+          "$RUNNER_TEMP/onnx-venv/bin/python" -c 'import onnx; print(onnx.__version__)'
+          "$RUNNER_TEMP/onnx-venv/bin/python" -m unittest -v test_onnx_import

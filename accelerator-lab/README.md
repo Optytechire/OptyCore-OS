@@ -65,8 +65,8 @@ fixed batch size 1, a sequential chain of Gemm operators and optional
 intermediate ReLU (opsets 13-21). It does not import arbitrary ONNX graphs,
 transformers, external tensors, dynamic shapes, or final ReLU. Supply one
 positive activation scale per Gemm based on representative calibration data.
-The model must fit the current small-network limits; no automatic calibration
-or quantization-accuracy guarantee is provided.
+The model must fit the current small-network limits; no quantization-accuracy
+guarantee is provided. Calibration derives scales from a supplied dataset.
 
 ```sh
 python3 -m pip install -r requirements-onnx.txt
@@ -75,7 +75,17 @@ python3 -m optycore.accelerator build/imported/network.json 4 -4
 ```
 
 The example assumes a compatible two-input/two-Gemm model and uses illustrative
-scales. The core runtime has no ONNX dependency. The tests construct their own
+scales. Alternatively supply a representative calibration dataset, as JSON
+input vectors (1-1024):
+
+```sh
+python3 onnx_import.py /path/to/model.onnx --calibration examples/calibration.json --out build/imported
+```
+
+The compiler derives symmetric activation scales and writes a report of absolute
+quantization error on those same input vectors. This is not a held-out
+accuracy benchmark. Use actual representative model inputs rather than the
+synthetic two-dimensional example for real work. The core runtime has no ONNX dependency. The tests construct their own
 small ONNX fixture and compare against ONNX floating-point reference inference.
 
 Generate the standard network fixture before synthesis; the MMIO wrapper is
