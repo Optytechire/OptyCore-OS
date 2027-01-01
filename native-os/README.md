@@ -69,3 +69,22 @@ References:
 
 Sources: https://github.com/karpathy/llama2.c and
 https://huggingface.co/karpathy/tinyllamas/tree/0bd21da7698eaf29a0d7de3992de8a46ef624add/stories260K
+
+## v0.3: quantized GGUF and accelerator resource inspection
+
+- Bounded little-endian GGUF v3 reader, supports F32, F16, Q4_0 and Q8_0
+  tensor values, row-aligned scalar matrix-vector multiplication with FP32
+  accumulation. Unknown formats (including K-quants) are not executable.
+- The CI converter creates mixed F32/Q4_0 and F32/Q8_0 GGUF files from the
+  same pinned trained Stories260K model and the independent CPU decoder runs
+  both, with its separate tokenizer and fixed 32-token context. This is not
+  general GGUF architecture support, standalone tokenizer loading, or a full
+  llama.cpp-compatible export. Nonaligned rows and normalization stay F32.
+- PCI discovery now inspects assigned BAR addresses and the legacy capability
+  chain for PCIe/MSI/MSI-X without mutating configuration registers. The device
+  is not initialized; no mapping, GPU execution, DMA or interrupt enable.
+- The older HIP host launcher remains an independent, supported-OS path.
+  GPU execution under the native kernel still requires device-specific
+  firmware, IOMMU mappings, queues and native driver development.
+
+Reference: https://github.com/ggml-org/ggml/blob/master/docs/gguf.md

@@ -34,6 +34,8 @@ jobs:
             curl -fsSL --retry 3 "$repo/resolve/$rev/stories260K/$name?download=true" -o "build/model/$name"
             echo "$sha  build/model/$name" | sha256sum -c -
           done
+      - name: Convert real checkpoint to quantized GGUF
+        run: python3 native-os/tools/convert_stories_gguf.py native-os/build/model/stories260K.bin
       - name: Unit tests
         run: cargo +stable test --manifest-path native-os/Cargo.toml --lib --features real-model
       - name: Freestanding binary
@@ -49,7 +51,7 @@ jobs:
           cp target/x86_64-unknown-uefi/release/optycore-native.efi build/esp/EFI/BOOT/BOOTX64.EFI
           cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
           status=0
-          timeout 75s qemu-system-x86_64 -machine q35 -m 256 -net none \
+          timeout 90s qemu-system-x86_64 -machine q35 -m 256 -net none \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
             -drive format=raw,file=fat:rw:build/esp -display none \
@@ -61,7 +63,10 @@ jobs:
           grep -F NATIVE_TOKEN_SMOKE_OK build/boot.log
           grep -F NATIVE_FRAME_RESERVATION_OK build/boot.log
           grep -F NATIVE_PCI_ENUM_OK build/boot.log
+          grep -F NATIVE_GPU_RESOURCE_PROBE_OK build/boot.log
           grep -F NATIVE_REAL_MODEL_OK build/boot.log
+          grep -F NATIVE_GGUF_Q4_0_OK build/boot.log
+          grep -F NATIVE_GGUF_Q8_0_OK build/boot.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

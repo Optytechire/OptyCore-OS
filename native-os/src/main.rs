@@ -90,7 +90,17 @@ fn real_model() -> bool {
     let Some(n)=generate(&model,state,tokenizer,&mut out,20) else {return false;};
     let Ok(result)=core::str::from_utf8(&out[..n]) else {return false;};
     serial("NATIVE_MODEL_TEXT: ");serial(result);serial("\r\n");
-    result.starts_with("Once upon a time")
+    if !result.starts_with("Once upon a time"){return false;}
+    for (label,weights) in [("Q4_0", &include_bytes!("../build/model/q4_0.gguf")[..]),("Q8_0", &include_bytes!("../build/model/q8_0.gguf")[..])]{
+        let Some(model)=Model::load_gguf(weights) else {return false;};
+        state.reset();
+        let Some(n)=generate(&model,state,tokenizer,&mut out,20) else {return false;};
+        let Ok(result)=core::str::from_utf8(&out[..n]) else {return false;};
+        serial("NATIVE_GGUF_");serial(label);serial("_TEXT: ");serial(result);serial("\r\n");
+        if !result.starts_with("Once upon a time"){return false;}
+        serial("NATIVE_GGUF_");serial(label);serial("_OK\r\n");
+    }
+    true
 }
 fn halt() -> ! {
     loop { unsafe { asm!("cli", "hlt", options(nomem, nostack)); } }
@@ -134,7 +144,9 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
         if first==second || first<0x100000 || second<0x100000 {halt();}
         serial("NATIVE_FRAME_RESERVATION_OK\r\n");
         let mut count=0usize;
+        let mut gpu_devices=[None;16];let mut gpu_count=0usize;
         optycore_native::pci::enumerate(&mut LegacyPci,|device| {
+            if device.accelerator().is_some() && gpu_count<gpu_devices.len(){gpu_devices[gpu_count]=Some(device);gpu_count+=1;}
             count+=1;
             use optycore_native::pci::Accelerator::*;
             match device.accelerator() {
@@ -146,6 +158,11 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
         });
         if count==0 {serial("NATIVE_PCI_FAILED\r\n");halt();}
         serial("NATIVE_PCI_ENUM_OK\r\n");
+        let mut probes=0usize;
+        for device in gpu_devices.into_iter().flatten(){
+            if optycore_native::pci::resources(&mut LegacyPci,device).is_some(){probes+=1;}
+        }
+        if probes>0 {serial("NATIVE_GPU_RESOURCE_PROBE_OK\r\n");}
         let model = [[0, 10, 0], [0, 0, 10], [0, 0, 10]];
         let mut tokens = [0usize; 4];
         if dot_i8(&[-3, 4], &[2, 5]) == Some(14)

@@ -100,3 +100,5 @@ pub mod memory;
 pub mod pci;
 #[cfg(feature = "real-model")]
 pub mod transformer;
+
+pub mod gguf;
