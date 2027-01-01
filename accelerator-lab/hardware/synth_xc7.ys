@@ -1,0 +1,8 @@
+# Architecture-level resource estimate only. No specific FPGA part, timing constraints,
+# place and route, power estimate, board I/O, or bitstream.
+read_verilog -sv build/network.sv rtl/fixture_mmio.sv
+hierarchy -check -top fixture_mmio
+synth_xilinx -family xc7 -top fixture_mmio -noiopad
+check -assert
+stat
+write_json build/fixture_mmio_xc7.json

@@ -54,3 +54,13 @@ This only models the local compute boundary, not a PCIe electrical interface.
 Before selecting a board, establish target clock and synthesis utilization;
 the current fully combinational network may need pipeline or MAC-array
 partitioning for larger models.
+
+## Architecture-level FPGA synthesis (third milestone)
+
+The reproducible Yosys script maps the fixture and its logical register
+interface to Xilinx 7 Series primitives. This family is a provisional
+engineering target to obtain resource counts, not a selected commercial
+FPGA or approved PCB part. Mapping success does not establish a clock rate,
+power consumption, device fit, physical timing, or board readiness.
+The next evidence gate is a specific development kit with pin/clock
+constraints, pipelined timing closure and measured inference.

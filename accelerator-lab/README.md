@@ -58,9 +58,41 @@ outputs, including backpressure checks. No full LLM is supported yet.
 The [register map](hardware/REGISTER_MAP.md) defines a tested logical
 host interface for the fixture. It is not physical PCIe or DMA.
 
+## Third milestone: ONNX import and synthesis
+
+The optional importer accepts single-input/output ONNX float32 models with
+fixed batch size 1, a sequential chain of Gemm operators and optional
+intermediate ReLU (opsets 13-21). It does not import arbitrary ONNX graphs,
+transformers, external tensors, dynamic shapes, or final ReLU. Supply one
+positive activation scale per Gemm based on representative calibration data.
+The model must fit the current small-network limits; no automatic calibration
+or quantization-accuracy guarantee is provided.
+
+```sh
+python3 -m pip install -r requirements-onnx.txt
+python3 onnx_import.py /path/to/model.onnx --scales 0.125 0.0625 --out build/imported
+python3 -m optycore.accelerator build/imported/network.json 4 -4
+```
+
+The example assumes a compatible two-input/two-Gemm model and uses illustrative
+scales. The core runtime has no ONNX dependency. The tests construct their own
+small ONNX fixture and compare against ONNX floating-point reference inference.
+
+Generate the standard network fixture before synthesis; the MMIO wrapper is
+specific to its two-input/two-output interface:
+
+```sh
+python3 network.py examples/network.json --out build
+yosys -s hardware/synth_xc7.ys
+python3 hardware/synthesis_report.py build/fixture_mmio_xc7.json --out build/synthesis_summary.json
+```
+
+Yosys maps the design to Xilinx 7 Series primitives and reports leaf cell counts.
+This is not placement, routing, timing closure, a physical device or a bitstream.
+
 Protocol: pack signed activation i into x[8*i +: 8]; read signed accumulator j
-from y[32*j +: 32]. Dequantize with manifest output_scale. Output is combinational;
-there is no clock, DMA or ready/valid interface yet. The known fixture has
-65536 possible int8 input pairs tested by the RTL bench.
+from y[32*j +: 32]. Dequantize with manifest output_scale. The core is
+combinational; the separate stream wrapper adds ready/valid and a clocked
+output register. Neither has a physical DMA interface.
 
 See [hardware roadmap](hardware/ARCHITECTURE.md).
