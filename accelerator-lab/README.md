@@ -29,6 +29,31 @@ iverilog -g2012 -s tb_fixed_dense -o build/tb build/fixed_dense.sv rtl/tb_fixed_
 vvp build/tb
 ```
 
+## Second milestone: multi-layer models and OptyCore runtime
+
+The network compiler adds up to eight connected dense layers (256 inputs or
+outputs per layer), intermediate INT8 requantization and optional ReLU.
+Final outputs are signed INT32 accumulators with an explicit scale.
+From the repository root, on Linux:
+
+```sh
+export PYTHONPATH="$PWD/src"
+cd accelerator-lab
+python3 -m unittest -v
+python3 network.py examples/network.json --out build --vectors
+python3 -m optycore.accelerator build/network.json 4 -4
+iverilog -g2012 -s tb_network -o build/tb_network build/network.sv rtl/stream_wrapper.sv rtl/tb_network.sv
+vvp build/tb_network
+```
+
+The runtime validates manifest shape, integer ranges and accumulator bounds;
+it does not execute arbitrary model code. The returned backend is explicitly
+`cpu-reference`, not GPU or FPGA acceleration. The generated network is
+combinational with a one-entry clocked output wrapper (ready/valid and
+backpressure). It is not a timing-closed or PCIe-connected accelerator.
+The testbench compares 65,536 packed input vectors with their Python reference
+outputs, including backpressure checks. No full LLM is supported yet.
+
 Protocol: pack signed activation i into x[8*i +: 8]; read signed accumulator j
 from y[32*j +: 32]. Dequantize with manifest output_scale. Output is combinational;
 there is no clock, DMA or ready/valid interface yet. The known fixture has

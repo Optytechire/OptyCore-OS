@@ -108,6 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     worker.add_argument("--poll-seconds", type=float, default=2.0)
     commands.add_parser("protocol", help="Read and write newline-delimited JSON on stdio.")
     commands.add_parser("hardware", help="Show Linux host resources without claiming GPU support.")
+    accelerator = commands.add_parser("accelerator-run", help="Execute a compiled fixed-network manifest on the CPU reference backend.")
+    accelerator.add_argument("manifest", type=Path)
+    accelerator.add_argument("inputs", nargs="+", type=int)
     model_register = commands.add_parser("model-register", help="Register an existing local GGUF file.")
     model_register.add_argument("name")
     model_register.add_argument("file", type=Path)
@@ -244,6 +247,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "hardware":
             from .hardware import inventory
             print(json.dumps(inventory(), indent=2))
+        elif args.command == "accelerator-run":
+            from .accelerator import load_manifest, run
+            print(json.dumps(run(load_manifest(args.manifest), args.inputs), indent=2))
         elif args.command == "model-register":
             from .models import register
             print(json.dumps(register(args.db, args.name, args.file), indent=2))

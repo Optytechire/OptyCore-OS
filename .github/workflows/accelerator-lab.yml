@@ -3,10 +3,14 @@ on:
   push:
     paths:
       - 'accelerator-lab/**'
+      - 'src/optycore/accelerator.py'
+      - 'src/optycore/cli.py'
       - '.github/workflows/accelerator-lab.yml'
   pull_request:
     paths:
       - 'accelerator-lab/**'
+      - 'src/optycore/accelerator.py'
+      - 'src/optycore/cli.py'
       - '.github/workflows/accelerator-lab.yml'
 permissions:
   contents: read
@@ -14,6 +18,8 @@ jobs:
   simulation:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
     defaults:
       run:
         working-directory: accelerator-lab
@@ -23,9 +29,16 @@ jobs:
         run: |
           python3 -m unittest -v
           python3 compiler.py examples/dense.json --out build
+          python3 network.py examples/network.json --out build --vectors
+          python3 -m optycore accelerator-run build/network.json 4 -4
+      - name: Existing OptyCore runtime tests
+        working-directory: ${{ github.workspace }}
+        run: python3 -m unittest discover -s tests -v
       - name: Install Icarus Verilog
         run: sudo apt-get update && sudo apt-get install -y iverilog
       - name: RTL exhaustive simulation
         run: |
           iverilog -g2012 -s tb_fixed_dense -o build/tb build/fixed_dense.sv rtl/tb_fixed_dense.sv
           vvp build/tb
+          iverilog -g2012 -s tb_network -o build/tb_network build/network.sv rtl/stream_wrapper.sv rtl/tb_network.sv
+          vvp build/tb_network

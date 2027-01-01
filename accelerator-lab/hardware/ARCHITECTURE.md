@@ -42,3 +42,15 @@ files or performance claim is approved at this stage.
 The first integration target is the existing OptyCore user-space runtime:
 backend capability detection, safe CPU fallback, and separately verified
 GPU/FPGA execution. No kernel changes are required for the initial experiment.
+
+## Streaming interface (second milestone)
+
+The fixed network has a single-entry elastic output register. On a rising edge
+with reset low, an input is accepted when `in_valid && in_ready`; an output is
+consumed when `out_valid && out_ready`. If output is stalled, validity and data
+remain stable, and the next input is blocked. Synchronous active-high reset
+clears pending results. A producer must hold its input stable while blocked.
+This only models the local compute boundary, not a PCIe electrical interface.
+Before selecting a board, establish target clock and synthesis utilization;
+the current fully combinational network may need pipeline or MAC-array
+partitioning for larger models.
