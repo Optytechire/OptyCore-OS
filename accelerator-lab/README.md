@@ -154,3 +154,23 @@ python probe_native_opencl.py
 The PyOpenCL integration is tested separately using POCL CPU in CI. The optional
 AXI bridge synthesis target is `yosys -s hardware/synth_axi_xc7.ys` (architecture
 resource mapping only).
+
+## Fifth milestone: native HIP and debug PCB
+
+The optional HIP backend uses the installed AMD HIP runtime via ctypes, with no
+implicit CPU fallback. On 2027-01-01 a real Windows RX 9060 XT passed a HIP
+host-to-device and device-to-host memory roundtrip. This is not a GPU inference
+test. Compile the trusted kernel for your actual target (gfx1200 example):
+
+```sh
+hipcc --genco --offload-arch=gfx1200 hip/dense.hip -o build/dense-gfx1200.hsaco
+python3 -m optycore accelerator-run build/network.json 4 -4 --backend amd-hip --hip-module build/dense-gfx1200.hsaco
+OPTYCORE_HIP_MODULE=build/dense-gfx1200.hsaco python3 -m unittest -v test_hip
+```
+
+Only load a trusted code object built from reviewed source. The build job uses
+AMD ROCm 7.1.1 and does not have a GPU.
+The [debug adapter](hardware/pcb/README.md) contains an actual passive routed
+KiCad schematic and PCB. The separate main floorplan contains no manufacturing
+outline, FPGA footprint or routed PCIe nets. The main accelerator is not ready
+for fabrication.

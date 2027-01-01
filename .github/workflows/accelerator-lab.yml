@@ -78,3 +78,44 @@ jobs:
           "$RUNNER_TEMP/opencl-venv/bin/python" -c 'import pyopencl; print(pyopencl.get_platforms())'
           OPTYCORE_TEST_OPENCL=opencl-reference "$RUNNER_TEMP/opencl-venv/bin/python" -m unittest -v test_opencl
           "$RUNNER_TEMP/opencl-venv/bin/python" -m optycore accelerator-run build/network.json 4 -4 --backend opencl-reference
+  hip-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile AMD gfx1200 module (no physical GPU)
+        run: |
+          mkdir -p accelerator-lab/build
+          docker run --rm -v "$PWD:/work" -w /work rocm/dev-ubuntu-24.04:7.1.1-complete /opt/rocm/bin/hipcc --genco --offload-arch=gfx1200 accelerator-lab/hip/dense.hip -o accelerator-lab/build/dense-gfx1200.hsaco
+          test -s accelerator-lab/build/dense-gfx1200.hsaco
+          sha256sum accelerator-lab/build/dense-gfx1200.hsaco
+          echo "HIP_CODE_OBJECT_BASE64=$(base64 -w0 accelerator-lab/build/dense-gfx1200.hsaco)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hip-gfx1200-module
+          path: accelerator-lab/build/dense-gfx1200.hsaco
+  pcb-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install KiCad
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends kicad
+      - name: Verify generated source and run KiCad checks
+        working-directory: accelerator-lab
+        run: |
+          python3 hardware/generate_debug_adapter.py
+          git diff --exit-code -- hardware/pcb
+          python3 -m unittest -v test_debug_adapter
+          mkdir -p build
+          kicad-cli sch erc --severity-error --exit-code-violations -o build/debug-erc.rpt hardware/pcb/debug_adapter.kicad_sch
+          kicad-cli pcb drc --severity-error --exit-code-violations -o build/debug-drc.rpt hardware/pcb/debug_adapter.kicad_pcb
+          kicad-cli sch export netlist --format kicadxml -o build/debug-netlist.xml hardware/pcb/debug_adapter.kicad_sch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debug-pcb-checks
+          path: |
+            accelerator-lab/build/debug-erc.rpt
+            accelerator-lab/build/debug-drc.rpt
+            accelerator-lab/build/debug-netlist.xml

@@ -111,8 +111,9 @@ def build_parser() -> argparse.ArgumentParser:
     accelerator = commands.add_parser("accelerator-run", help="Execute a compiled fixed-network manifest on an explicit CPU or OpenCL backend.")
     accelerator.add_argument("manifest", type=Path)
     accelerator.add_argument("inputs", nargs="+", type=int)
-    accelerator.add_argument("--backend", choices=("cpu-reference", "amd-opencl", "opencl-reference"), default="cpu-reference")
+    accelerator.add_argument("--backend", choices=("cpu-reference", "amd-opencl", "opencl-reference", "amd-hip"), default="cpu-reference")
     accelerator.add_argument("--device", type=int, default=0)
+    accelerator.add_argument("--hip-module", type=Path, help="Trusted locally compiled device code object")
     model_register = commands.add_parser("model-register", help="Register an existing local GGUF file.")
     model_register.add_argument("name")
     model_register.add_argument("file", type=Path)
@@ -254,6 +255,11 @@ def main(argv: list[str] | None = None) -> int:
             plan = load_manifest(args.manifest)
             if args.backend == "cpu-reference":
                 result = run(plan, args.inputs)
+            elif args.backend == "amd-hip":
+                if args.hip_module is None:
+                    raise ValueError("--hip-module is required for amd-hip")
+                from .accelerator_hip import run_hip
+                result = run_hip(plan, args.inputs, args.hip_module, args.device)
             else:
                 from .accelerator_opencl import OpenCLNetwork
                 result = OpenCLNetwork(plan, args.backend, args.device).infer(args.inputs)
