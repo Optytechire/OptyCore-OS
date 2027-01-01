@@ -13,7 +13,7 @@ the current Desktop/Server packages.
   circuit, rather than a weight-memory interface.
 * An exhaustive RTL testbench for the supplied two-input fixture.
 
-The fixture is synthetic and not a trained LLM. No GPU backend, complete
+The fixture is synthetic and not a trained LLM. No verified physical GPU acceleration, complete
 transformer, NPU backend, measured hardware speedup or manufactured board exists
 in this lab yet. Generated RTL requires simulation and synthesis validation.
 
@@ -49,7 +49,7 @@ vvp build/tb_mmio
 ```
 
 The runtime validates manifest shape, integer ranges and accumulator bounds;
-it does not execute arbitrary model code. The returned backend is explicitly
+it does not execute arbitrary model code. The default backend is explicitly
 `cpu-reference`, not GPU or FPGA acceleration. The generated network is
 combinational with a one-entry clocked output wrapper (ready/valid and
 backpressure). It is not a timing-closed or PCIe-connected accelerator.
@@ -106,3 +106,34 @@ combinational; the separate stream wrapper adds ready/valid and a clocked
 output register. Neither has a physical DMA interface.
 
 See [hardware roadmap](hardware/ARCHITECTURE.md).
+
+## Fourth milestone: AMD OpenCL and PCIe control bridge
+
+Optional OpenCL backend keeps validated INT8 weights in device buffers, executes
+dense accumulation and intermediate requantization as GPU kernels, and returns
+raw signed INT32 results. Install an AMD-compatible OpenCL ICD/driver separately
+and use an isolated Python environment:
+
+```sh
+python3 -m pip install -r requirements-opencl.txt
+python3 -m optycore accelerator-run build/network.json 4 -4 --backend amd-opencl
+OPTYCORE_TEST_OPENCL=amd-opencl python3 -m unittest -v test_opencl
+```
+
+The AMD backend selects only available AMD GPU devices (vendor ID 0x1002).
+No matching device causes an error, never a silent CPU fallback. CI uses a POCL
+CPU device explicitly as `opencl-reference` and compares its OpenCL results
+with the Python reference. Physical Radeon and performance testing remain
+separate gates. The implementation is OpenCL, not ROCm/HIP.
+
+The [Rev A board specification](hardware/BOARD_REV_A.md) defines a provisional
+reference board and engineering gates. An AXI4-Lite bridge adapts the registers
+to a prospective vendor PCIe endpoint:
+
+```sh
+iverilog -g2012 -s tb_axi_lite -o build/tb_axi_lite build/network.sv rtl/fixture_mmio.sv rtl/axi_lite_bridge.sv rtl/tb_axi_lite.sv
+vvp build/tb_axi_lite
+```
+
+No PCB schematic, vendor endpoint IP, physical timing, or board manufacture
+is certified.

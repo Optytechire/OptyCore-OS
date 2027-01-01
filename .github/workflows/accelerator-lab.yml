@@ -3,13 +3,13 @@ on:
   push:
     paths:
       - 'accelerator-lab/**'
-      - 'src/optycore/accelerator.py'
+      - 'src/optycore/accelerator*.py'
       - 'src/optycore/cli.py'
       - '.github/workflows/accelerator-lab.yml'
   pull_request:
     paths:
       - 'accelerator-lab/**'
-      - 'src/optycore/accelerator.py'
+      - 'src/optycore/accelerator*.py'
       - 'src/optycore/cli.py'
       - '.github/workflows/accelerator-lab.yml'
 permissions:
@@ -38,7 +38,7 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 -m unittest discover -s tests -v
       - name: Install Icarus Verilog and Yosys
-        run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+        run: sudo apt-get update && sudo apt-get install -y iverilog yosys pocl-opencl-icd
       - name: RTL exhaustive simulation
         run: |
           iverilog -g2012 -s tb_fixed_dense -o build/tb build/fixed_dense.sv rtl/tb_fixed_dense.sv
@@ -47,6 +47,8 @@ jobs:
           vvp build/tb_network
           iverilog -g2012 -s tb_mmio -o build/tb_mmio build/network.sv rtl/fixture_mmio.sv rtl/tb_mmio.sv
           vvp build/tb_mmio
+          iverilog -g2012 -s tb_axi_lite -o build/tb_axi_lite build/network.sv rtl/fixture_mmio.sv rtl/axi_lite_bridge.sv rtl/tb_axi_lite.sv
+          vvp build/tb_axi_lite
       - name: FPGA architecture synthesis
         run: |
           yosys -s hardware/synth_xc7.ys > build/synthesis.log
@@ -64,3 +66,10 @@ jobs:
           "$RUNNER_TEMP/onnx-venv/bin/python" -m pip install --only-binary=:all: -r requirements-onnx.txt
           "$RUNNER_TEMP/onnx-venv/bin/python" -c 'import onnx; print(onnx.__version__)'
           "$RUNNER_TEMP/onnx-venv/bin/python" -m unittest -v test_onnx_import
+      - name: OpenCL reference device parity (CPU, not AMD GPU)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/opencl-venv"
+          "$RUNNER_TEMP/opencl-venv/bin/python" -m pip install --only-binary=:all: -r requirements-opencl.txt
+          "$RUNNER_TEMP/opencl-venv/bin/python" -c 'import pyopencl; print(pyopencl.get_platforms())'
+          OPTYCORE_TEST_OPENCL=opencl-reference "$RUNNER_TEMP/opencl-venv/bin/python" -m unittest -v test_opencl
+          "$RUNNER_TEMP/opencl-venv/bin/python" -m optycore accelerator-run build/network.json 4 -4 --backend opencl-reference
