@@ -105,3 +105,6 @@ pub mod gguf;
 
 pub mod accelerator_memory;
 pub mod iommu;
+
+pub mod dma_tables;
+pub mod vram_aperture;

@@ -51,7 +51,7 @@ jobs:
           cp target/x86_64-unknown-uefi/release/optycore-native.efi build/esp/EFI/BOOT/BOOTX64.EFI
           cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
           status=0
-          timeout 45s qemu-system-x86_64 -machine q35 -m 256 -net none -device intel-iommu -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+          timeout 45s qemu-system-x86_64 -machine q35 -m 256 -net none -device intel-iommu -device edu -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
             -drive format=raw,file=fat:rw:build/esp -display none \
@@ -66,6 +66,8 @@ jobs:
           grep -F NATIVE_GPU_RESOURCE_PROBE_OK build/boot.log
           grep -F NATIVE_VRAM_DMA_POLICY_OK build/boot.log
           grep -F NATIVE_IOMMU_DISCOVERY_OK build/boot.log
+          grep -F NATIVE_FIRMWARE_BAR_RESOURCE_OK build/boot.log
+          grep -F NATIVE_VM_DMA_ROUNDTRIP_OK build/boot.log
           grep -F NATIVE_REAL_MODEL_OK build/boot.log
           grep -F NATIVE_GGUF_Q4_0_OK build/boot.log
           grep -F NATIVE_GGUF_Q8_0_OK build/boot.log
@@ -79,7 +81,7 @@ jobs:
           cp target/x86_64-unknown-uefi/release/optycore-native.efi build/esp/EFI/BOOT/BOOTX64.EFI
           cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
           status=0
-          timeout 45s qemu-system-x86_64 -machine q35 -m 256 -net none -device intel-iommu -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+          timeout 45s qemu-system-x86_64 -machine q35 -m 256 -net none -device intel-iommu -device edu -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
             -drive format=raw,file=fat:rw:build/esp -display none \
@@ -87,6 +89,7 @@ jobs:
           cat build/appliance.log
           test "$status" -eq 33
           grep -F NATIVE_IOMMU_DISCOVERY_OK build/appliance.log
+          grep -F NATIVE_VM_DMA_ROUNDTRIP_OK build/appliance.log
           grep -F NATIVE_VRAM_DMA_POLICY_OK build/appliance.log
           grep -F NATIVE_APPLIANCE_MODEL_OK build/appliance.log
       - name: Build standalone appliance without VM exit port

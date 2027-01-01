@@ -116,3 +116,29 @@ Reference: https://github.com/ggml-org/ggml/blob/master/docs/gguf.md
 
 References: UEFI 2.10 configuration tables; QEMU intel-iommu device;
 Intel VT-d DMAR and AMD IOMMU IVRS ACPI formats.
+
+## v0.5: physical-format table images and assigned BARs
+
+- Bounded Intel VT-d legacy root/context tables and 39-bit second-level
+  4 KiB page tables, plus AMD three-level I/O page tables and DTE images.
+  Reference walker checks permissions and unmapped IOVAs; errors invalidate
+  the build. Production images do not install these tables.
+- Before quitting firmware, the kernel snapshots resource lengths through
+  read-only UEFI PCI I/O GetBarAttributes. A BAR is not VRAM capacity.
+  The aperture binding requires separate vendor-confirmed linear VRAM
+  geometry; ownership and visible-window limits are validated before
+  resolving a bus address. No physical GPU aperture is mapped yet.
+- VM-test-only live Intel remapping experiment on QEMU q35 with EDU.
+  The test builds aligned tables, maps separate read/write IOVAs, installs
+  a root pointer, invalidates translations, enables remapping, performs an
+  EDU DMA round trip, compares the buffer contents, and disables bus
+  mastering/remapping. It is not a GPU submission test. AMD hardware
+  DTE installation, device scopes, multi-domain requester isolation,
+  hardware interrupts and GPU firmware remain future work.
+- Production appliance excludes the VM-only device programming and exit
+  port features. Never boot experimental VM test binaries on real hardware.
+
+References: Intel VT-d architecture specification;
+https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/specifications/48882_IOMMU.pdf
+https://www.qemu.org/docs/master/specs/edu.html
+https://uefi.org/specs/UEFI/2.10/14_Protocols_PCI_Bus_Support.html

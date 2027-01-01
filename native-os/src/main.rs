@@ -2,6 +2,8 @@
 #![no_main]
 
 use core::{arch::asm, panic::PanicInfo, ptr, slice};
+mod firmware_pci;
+#[cfg(feature="vm-test")]mod vm_dma;
 use optycore_native::{conventional_pages, dot_i8, generate_transitions, generation_budget};
 
 type Status = usize;
@@ -60,21 +62,21 @@ fn acpi_bytes(map:&[u8],stride:usize,address:u64,n:usize)->Option<&[u8]>{
         }
     }None
 }
-fn discover_iommu(map:&[u8],stride:usize,rsdp:usize)->Option<usize>{
+fn discover_iommu(map:&[u8],stride:usize,rsdp:usize)->Option<(usize,Option<u64>)>{
     use optycore_native::iommu::*;
     let root=acpi_bytes(map,stride,rsdp as u64,36)?;
     let address=xsdt_address(root)?;
     let n=sdt_len(acpi_bytes(map,stride,address,36)?)?;
     let table=acpi_bytes(map,stride,address,n)?;
-    let mut count=0usize;
+    let mut count=0usize;let mut intel=None;
     for addr in xsdt_entries(table)?{
         let Some(header)=acpi_bytes(map,stride,addr,36)else{continue;};
         if &header[..4]!=b"DMAR"&&&header[..4]!=b"IVRS"{continue;}
         let Some(len)=sdt_len(header)else{continue;};
         let Some(data)=acpi_bytes(map,stride,addr,len)else{continue;};
-        count+=units(data,|u|match u.vendor{Vendor::Intel=>serial("NATIVE_DMAR_UNIT\r\n"),Vendor::Amd=>serial("NATIVE_IVRS_UNIT\r\n")})?;
+        count+=units(data,|u|match u.vendor{Vendor::Intel=>{serial("NATIVE_DMAR_UNIT\r\n");intel=Some(u.register_base);},Vendor::Amd=>serial("NATIVE_IVRS_UNIT\r\n")})?;
     }
-    Some(count)
+    Some((count,intel))
 }
 fn memory_policy_smoke(first:u64)->bool{
     use optycore_native::accelerator_memory::*;
@@ -189,6 +191,7 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
     let rsdp=acpi_pointer(table);
     let boot = unsafe { (*table).boot };
     if boot.is_null() { return INVALID_PARAMETER; }
+    let bars=firmware_pci::snapshot(boot);
     let get_map = unsafe { (*boot).get_memory_map };
     let exit = unsafe { (*boot).exit_boot_services };
     let buffer = unsafe { ptr::addr_of_mut!(MAP.0).cast::<u8>() };
@@ -218,7 +221,13 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
         if first==second || first<0x100000 || second<0x100000 {halt();}
         serial("NATIVE_FRAME_RESERVATION_OK\r\n");
         if memory_policy_smoke(first){serial("NATIVE_VRAM_DMA_POLICY_OK\r\n");}
-        if rsdp.and_then(|p|discover_iommu(map,stride,p)).unwrap_or(0)>0{serial("NATIVE_IOMMU_DISCOVERY_OK\r\n");}
+        let (iommu_count,intel)=rsdp.and_then(|p|discover_iommu(map,stride,p)).unwrap_or((0,None));
+        if iommu_count>0{serial("NATIVE_IOMMU_DISCOVERY_OK\r\n");}
+        if bars.iter().flatten().next().is_some(){serial("NATIVE_FIRMWARE_BAR_RESOURCE_OK\r\n");}
+        #[cfg(feature="vm-test")]
+        if intel.map(|base|vm_dma::run(base,&bars)).unwrap_or(false){serial("NATIVE_VM_DMA_ROUNDTRIP_OK\r\n");}
+        #[cfg(not(feature="vm-test"))]
+        let _=intel;
         let mut count=0usize;
         let mut gpu_devices=[None;16];let mut gpu_count=0usize;
         optycore_native::pci::enumerate(&mut LegacyPci,|device| {

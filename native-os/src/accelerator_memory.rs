@@ -34,6 +34,7 @@ impl<const N:usize> Vram<N>{
         let entry=self.slots.iter_mut().find(|x|**x==Some(a)).ok_or(Error::NotOwned)?;
         *entry=None;Ok(())
     }
+    pub fn owns(&self,owner:u32,a:Allocation)->bool{owner==a.owner&&self.slots.iter().any(|e|*e==Some(a))}
     pub fn free_bytes(&self)->u64{self.capacity-self.reserved-self.slots.iter().flatten().map(|a|a.len).sum::<u64>()}
 }
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
