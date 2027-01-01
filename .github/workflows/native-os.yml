@@ -1,0 +1,53 @@
+name: Native OptyCore bootstrap
+on:
+  push:
+    paths:
+      - 'native-os/**'
+      - '.github/workflows/native-os.yml'
+  pull_request:
+    paths:
+      - 'native-os/**'
+      - '.github/workflows/native-os.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Rust
+        run: rustup toolchain install stable --profile minimal --target x86_64-unknown-uefi
+      - name: Unit tests
+        run: cargo +stable test --manifest-path native-os/Cargo.toml --lib
+      - name: Freestanding binary
+        run: cargo +stable build --manifest-path native-os/Cargo.toml --release --target x86_64-unknown-uefi --bin optycore-native
+      - name: Install VM tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - name: Boot and inspect serial output
+        working-directory: native-os
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/esp/EFI/BOOT
+          cp target/x86_64-unknown-uefi/release/optycore-native.efi build/esp/EFI/BOOT/BOOTX64.EFI
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
+          status=0
+          timeout 45s qemu-system-x86_64 -machine q35 -m 256 -net none \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
+            -drive format=raw,file=fat:rw:build/esp -display none \
+            -serial file:build/boot.log -monitor none -no-reboot || status=$?
+          cat build/boot.log
+          test "$status" -eq 124
+          grep -F OPTYCORE_NATIVE_BOOT_OK build/boot.log
+          grep -F NATIVE_MEMORY_MAP_OK build/boot.log
+          grep -F NATIVE_TOKEN_SMOKE_OK build/boot.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-os-bootstrap
+          path: |
+            native-os/build/boot.log
+            native-os/target/x86_64-unknown-uefi/release/optycore-native.efi

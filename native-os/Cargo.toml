@@ -1,0 +1,19 @@
+[package]
+name = "optycore-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "optycore_native"
+
+[[bin]]
+name = "optycore-native"
+path = "src/main.rs"
+test = false
+bench = false
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
