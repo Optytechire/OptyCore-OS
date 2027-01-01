@@ -1,0 +1,28 @@
+name: High capacity unified-memory platform reviews
+on:
+  push:
+    paths:
+      - 'src/optycore/platform_memory.py'
+      - 'src/optycore/unified_memory.py'
+      - 'accelerator-lab/hardware/platform_candidates.*'
+      - 'accelerator-lab/hardware/pcb/thor_carrier_floorplan.kicad_pcb'
+      - 'accelerator-lab/test_platform_candidates.py'
+      - '.github/workflows/high-capacity-platforms.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+    defaults:
+      run:
+        working-directory: accelerator-lab
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v test_platform_candidates test_a2_versal
+      - run: |
+          python3 -m hardware.platform_candidates build/platforms
+          diff -u hardware/platform_candidates.json build/platforms/platform_candidates.json
+          diff -u hardware/pcb/thor_carrier_floorplan.kicad_pcb build/platforms/thor_carrier_floorplan.kicad_pcb

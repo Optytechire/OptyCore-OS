@@ -1,0 +1,92 @@
+{
+  "status": "pending_platform_selection",
+  "requested_capacity_gib": [
+    128,
+    196
+  ],
+  "verified_reference_options_gib": [
+    128,
+    192
+  ],
+  "active_revision_unchanged": true,
+  "profiles": {
+    "versal-2ve3858": {
+      "vendor": "AMD",
+      "reference": "VEK385",
+      "nominal_gib": 20,
+      "gpu_limit_gib": null,
+      "backend": "versal-aie-future",
+      "bandwidth_gbs": 170.66,
+      "layout": "bare_soc_review",
+      "source": "https://docs.amd.com/r/en-US/ug1712-vek385-eval-bd/LPDDR5X-Component-Memory"
+    },
+    "ryzen-ai-max-pro-495": {
+      "vendor": "AMD",
+      "reference": "Ryzen AI Halo",
+      "nominal_gib": 192,
+      "gpu_limit_gib": 160,
+      "backend": "rocm",
+      "architecture": "gfx1151",
+      "bandwidth_gbs": 273,
+      "layout": "oem_board_documents_required",
+      "source": "https://www.amd.com/en/products/processors/desktops/ryzen/ryzen-ai-halo/ryzen-ai-max-plus-pro-495.html",
+      "gpu_limit_source": "https://www.amd.com/en/blogs/2026/amd-powers-next-generation-agent-computers-with-new-ryzen-ai-hal.html"
+    },
+    "nvidia-gb10": {
+      "vendor": "NVIDIA",
+      "reference": "DGX Spark",
+      "nominal_gib": 128,
+      "gpu_limit_gib": null,
+      "backend": "cuda",
+      "bandwidth_gbs": 273,
+      "layout": "oem_board_documents_required",
+      "source": "https://docs.nvidia.com/dgx/dgx-spark/hardware.html"
+    },
+    "nvidia-thor-t5000": {
+      "vendor": "NVIDIA",
+      "reference": "Jetson T5000 P3834",
+      "nominal_gib": 128,
+      "gpu_limit_gib": null,
+      "backend": "cuda",
+      "bandwidth_gbs": 273,
+      "layout": "system_on_module_custom_carrier",
+      "source": "https://www.nvidia.com/en-gb/autonomous-machines/embedded-systems/jetson-thor/"
+    }
+  },
+  "thor_carrier": {
+    "module": "P3834 Jetson T5000",
+    "reference_carrier": "P4071",
+    "module_dimensions_mm": [
+      100,
+      87
+    ],
+    "module_pins": 699,
+    "reference_power_modes_w": [
+      40,
+      130
+    ],
+    "required_files": [
+      "official module pinout",
+      "carrier design files",
+      "connector and mechanical drawings",
+      "power sequencing guide",
+      "pinmux spreadsheet"
+    ],
+    "source": "https://docs.nvidia.com/jetson/archives/r39.2.2/DeveloperGuide/HR/JetsonModuleAdaptationAndBringUp/JetsonThorAdaptationBringUp.html"
+  },
+  "ryzen_board": {
+    "required_files": [
+      "AMD OEM platform design guide",
+      "processor package pinout",
+      "approved LPDDR5X topology and parts",
+      "power delivery and firmware requirements"
+    ],
+    "gpu_limit_gib": 160,
+    "public_reference_capacity_gib": 192
+  },
+  "versal_expansion": {
+    "status": "unqualified",
+    "note": "PG456 supports DDR5 RDIMM and LPDDR5X, but a specific 128/196 GiB package configuration has not been validated; no board redesign claimed."
+  },
+  "manufacturing_ready": false
+}
