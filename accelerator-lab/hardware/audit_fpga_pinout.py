@@ -7,6 +7,7 @@ import re
 import zipfile
 from pathlib import Path
 from .main_pcie import LANES
+from .main_package import package_files
 
 def parse_csv(raw):
     rows=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
@@ -76,5 +77,7 @@ def main():
     (args.out/"pin_audit.json").write_text(json.dumps(report,indent=2)+"\n")
     (args.out/"XC7A200T_FBG676_REVIEW.kicad_sym").write_text(symbol(pins))
     print(json.dumps(report))
+    print(json.dumps(package_files(pins,args.out)))
 
 if __name__=="__main__": main()
+

@@ -4,6 +4,8 @@ on:
     paths:
       - 'accelerator-lab/hardware/audit_fpga_pinout.py'
       - 'accelerator-lab/hardware/main_pcie.py'
+      - 'accelerator-lab/hardware/main_package.py'
+      - 'accelerator-lab/test_main_package.py'
       - 'accelerator-lab/test_fpga_pinout.py'
       - '.github/workflows/fpga-pinout-audit.yml'
   workflow_dispatch:
@@ -18,7 +20,7 @@ jobs:
         working-directory: accelerator-lab
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest -v test_fpga_pinout
+      - run: python3 -m unittest -v test_fpga_pinout test_main_package test_main_pcie
       - name: Fetch official reference archive and audit exact package
         run: |
           mkdir -p build/pinout
@@ -26,5 +28,5 @@ jobs:
           python3 -m hardware.audit_fpga_pinout build/a7all.zip --out build/pinout
       - uses: actions/upload-artifact@v4
         with:
-          name: xc7a200t-fbg676-symbol-review
+          name: xc7a200t-fbg676-package-review
           path: accelerator-lab/build/pinout/

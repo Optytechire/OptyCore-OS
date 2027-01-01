@@ -1,0 +1,45 @@
+# Native HIP/GGUF backend (development branch)
+
+The fixed neural-network HIP code remains independent of this LLM runtime.
+OptyCore now exposes a GGUF launcher for an explicitly selected ROCm
+device using a trusted local llama-server build. Upstream documentation:
+https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md
+https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+
+The launcher discovers GPU free VRAM, estimates weight and KV size for
+dense Llama/Qwen2/Qwen3 models, reserves configurable VRAM for runtime
+overhead, and requires explicit --allow-hybrid for partial CPU/GPU
+placement. Q8_0 KV is optional and requires runtime Flash Attention support.
+This is a heuristic, not a guarantee of available RAM, model compatibility,
+or memory fit. Split GGUF files are not supported by this estimator.
+
+Windows example using the existing Ollama-bundled server and ROCm DLL:
+
+    $env:PYTHONPATH = "src"
+    $root = "C:\Users\YOUR_USER\AppData\Local\Programs\Ollama\lib\ollama"
+    python -m optycore.llm_hip --server "$root\llama-server.exe" --backend-library "$root\rocm_v7_1\ggml-hip.dll" --model model.gguf --context 4096 --allow-hybrid
+
+Add --prompt-file prompt.txt --tokens 64 to run one completion. This
+starts an authenticated loopback-only process, checks the reported GPU
+layer offload, makes an HTTP completion request, then stops the process.
+No cloud endpoint or model download is involved. Explicitly select ROCm1
+instead if that is the intended GPU. The Linux equivalent uses a
+HIP-enabled llama-server and optional shared backend library.
+
+## Physical smoke test (2027-01-01)
+
+- AMD Radeon RX 9060 XT, ROCm0: 16304 MiB total, 16158 MiB free at discovery.
+- Existing ROCm 7.1 bundled backend, local Windows host.
+- Deterministically generated untrained GGUF Llama fixture: 2 transformer
+  blocks, 32 hidden dimension, 148672 bytes. Not a trained model.
+- F16 KV, context 128, reported offload 3/3 including output layer.
+- HTTP completion successfully returned 4 generated tokens.
+- No larger trained GGUF was available for a physical benchmark.
+  The unit tests use simulated metadata, including a 20 GiB hybrid case.
+  No token rate extrapolation from the tiny smoke fixture is valid.
+
+To recreate the fixture:
+
+    python accelerator-lab/make_gguf_smoke.py accelerator-lab/build/smoke.gguf
+
+The fixture is random and its output is not meaningful language.

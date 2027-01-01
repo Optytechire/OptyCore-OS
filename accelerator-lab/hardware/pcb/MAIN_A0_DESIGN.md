@@ -49,3 +49,21 @@ pin direction to the eventual FPGA. Neither the placement study nor the
 reference signal map is an approved PCB; a full vendor pinout review,
 electrical/ERC, signal/power-integrity, layout/DRC and physical review are
 mandatory. No manufacturing order is requested.
+
+## Package review extension
+
+The official-package audit now additionally generates
+main_package_connections.csv, main_package_report.json and
+main_a0_bga_review.kicad_pcb. The full 26x26 FBG676 ball matrix uses
+1 mm pitch and a 27 mm body (AMD UG475, package specification).
+All 676 ball identities must match the vendor matrix exactly. The PCB
+assigns the 18 audited PCIe signal balls; other pads remain unconnected.
+The power inventory preserves distinct vendor supply groups without
+assuming they may share a rail. Pad diameter is a provisional 0.5 mm;
+land-pattern, solder mask, paste, stack-up and assembly review remain
+required. Neither the PCB nor the power inventory is a released schematic
+or manufacturing design. No Edge.Cuts, traces or Gerbers are generated.
+
+Reference: https://docs.amd.com/api/khub/documents/kHyYQ6XzXnQwR2O~gaV~MQ/content
+
+The generated main_power_pin_review.kicad_sch groups recognized vendor supply balls into review fragments of U1; it is not a regulator circuit or a netlist for fabrication.
