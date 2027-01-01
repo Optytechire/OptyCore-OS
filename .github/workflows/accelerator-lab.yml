@@ -100,7 +100,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install KiCad
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends kicad
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad
+          kicad-cli version
       - name: Verify generated source and run KiCad checks
         working-directory: accelerator-lab
         run: |
