@@ -19,10 +19,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure Rust
         run: rustup toolchain install stable --profile minimal --target x86_64-unknown-uefi
+      - name: Fetch pinned real model
+        working-directory: native-os
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/model
+          repo=https://huggingface.co/karpathy/tinyllamas
+          rev=0bd21da7698eaf29a0d7de3992de8a46ef624add
+          for name in stories260K.bin tok512.bin; do
+            curl -fsSL --retry 3 "$repo/raw/$rev/stories260K/$name" -o "build/model/$name.pointer"
+            sha=$(sed -n 's/^oid sha256://p' "build/model/$name.pointer")
+            test "${#sha}" -eq 64
+            curl -fsSL --retry 3 "$repo/resolve/$rev/stories260K/$name?download=true" -o "build/model/$name"
+            echo "$sha  build/model/$name" | sha256sum -c -
+          done
       - name: Unit tests
-        run: cargo +stable test --manifest-path native-os/Cargo.toml --lib
+        run: cargo +stable test --manifest-path native-os/Cargo.toml --lib --features real-model
       - name: Freestanding binary
-        run: cargo +stable build --manifest-path native-os/Cargo.toml --release --target x86_64-unknown-uefi --bin optycore-native
+        run: cargo +stable build --manifest-path native-os/Cargo.toml --release --features real-model --target x86_64-unknown-uefi --bin optycore-native
       - name: Install VM tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
       - name: Boot and inspect serial output
@@ -34,7 +49,7 @@ jobs:
           cp target/x86_64-unknown-uefi/release/optycore-native.efi build/esp/EFI/BOOT/BOOTX64.EFI
           cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
           status=0
-          timeout 45s qemu-system-x86_64 -machine q35 -m 256 -net none \
+          timeout 75s qemu-system-x86_64 -machine q35 -m 256 -net none \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
             -drive format=raw,file=fat:rw:build/esp -display none \
@@ -44,6 +59,9 @@ jobs:
           grep -F OPTYCORE_NATIVE_BOOT_OK build/boot.log
           grep -F NATIVE_MEMORY_MAP_OK build/boot.log
           grep -F NATIVE_TOKEN_SMOKE_OK build/boot.log
+          grep -F NATIVE_FRAME_RESERVATION_OK build/boot.log
+          grep -F NATIVE_PCI_ENUM_OK build/boot.log
+          grep -F NATIVE_REAL_MODEL_OK build/boot.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

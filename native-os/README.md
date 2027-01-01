@@ -47,3 +47,25 @@ documented device interfaces; existing Linux benchmarks remain a baseline.
 References:
 - https://uefi.org/specs/UEFI/2.10/07_Services_Boot_Services.html
 - https://doc.rust-lang.org/rustc/platform-support/unknown-uefi.html
+
+## v0.2: experimental native accelerator discovery and real model
+
+- Physical frame reservation only from validated conventional UEFI ranges,
+  excluding low memory. No physical memory clearing, mappings, recycling or heap.
+- PCI mechanism #1 reads vendor/device/class from segment zero. AMD and NVIDIA
+  discovery paths distinguish compute/display class hardware; no BAR sizing,
+  firmware upload, DMA, GPU memory allocation or command submission. This is
+  a probe foundation, not a fully functional GPU driver.
+- Optional `real-model` feature runs the MIT Stories260K checkpoint (260K
+  parameters) from karpathy/tinyllamas on the CPU, using FP32 RMSNorm, RoPE,
+  grouped-query attention, a statically bounded 32-token KV cache, SwiGLU
+  and greedy decoding. The checkpoint uses the legacy llama2.c binary format;
+  model weights and tokenizer are embedded for this VM experiment, not yet
+  loaded from a filesystem. No arbitrary prompt encoder.
+- The CI workflow fetches the pinned public checkpoint, verifies its reported
+  LFS digest against the downloaded bytes, builds the optional EFI variant
+  and checks that its serial output begins with the published reference phrase.
+  This is a smoke test, not exhaustive logit equality or a speed measurement.
+
+Sources: https://github.com/karpathy/llama2.c and
+https://huggingface.co/karpathy/tinyllamas/tree/0bd21da7698eaf29a0d7de3992de8a46ef624add/stories260K

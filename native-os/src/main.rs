@@ -65,6 +65,33 @@ fn serial(message: &str) {
         }
     }
 }
+struct LegacyPci;
+impl optycore_native::pci::ConfigRead for LegacyPci {
+    fn read(&mut self,bus:u8,slot:u8,function:u8,offset:u8)->u32 {
+        let address=0x80000000u32 | (u32::from(bus)<<16) | (u32::from(slot)<<11)
+            | (u32::from(function)<<8) | (u32::from(offset)&0xfc);
+        let value:u32;
+        unsafe {
+            asm!("out dx, eax", in("dx") 0xcf8u16, in("eax") address, options(nomem,nostack,preserves_flags));
+            asm!("in eax, dx", in("dx") 0xcfcu16, out("eax") value, options(nomem,nostack,preserves_flags));
+        }
+        value
+    }
+}
+#[cfg(feature="real-model")]
+fn real_model() -> bool {
+    use optycore_native::transformer::{Model,State,generate};
+    static mut STATE:State=State::new();
+    let weights=include_bytes!("../build/model/stories260K.bin");
+    let tokenizer=include_bytes!("../build/model/tok512.bin");
+    let Some(model)=Model::load(weights) else {return false;};
+    let mut out=[0u8;512];
+    let state=unsafe {&mut *ptr::addr_of_mut!(STATE)};
+    let Some(n)=generate(&model,state,tokenizer,&mut out,20) else {return false;};
+    let Ok(result)=core::str::from_utf8(&out[..n]) else {return false;};
+    serial("NATIVE_MODEL_TEXT: ");serial(result);serial("\r\n");
+    result.starts_with("Once upon a time")
+}
 fn halt() -> ! {
     loop { unsafe { asm!("cli", "hlt", options(nomem, nostack)); } }
 }
@@ -100,6 +127,25 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
             serial("NATIVE_MEMORY_FAILED\r\n"); halt();
         }
         serial("NATIVE_MEMORY_MAP_OK\r\n");
+        let Some(mut frames)=optycore_native::memory::Frames::new(map,stride) else {
+            serial("NATIVE_FRAMES_FAILED\r\n");halt();
+        };
+        let (Some(first),Some(second))=(frames.reserve(4),frames.reserve(4)) else {halt();};
+        if first==second || first<0x100000 || second<0x100000 {halt();}
+        serial("NATIVE_FRAME_RESERVATION_OK\r\n");
+        let mut count=0usize;
+        optycore_native::pci::enumerate(&mut LegacyPci,|device| {
+            count+=1;
+            use optycore_native::pci::Accelerator::*;
+            match device.accelerator() {
+                Some(Amd)=>serial("NATIVE_AMD_DISCOVERED\r\n"),
+                Some(Nvidia)=>serial("NATIVE_NVIDIA_DISCOVERED\r\n"),
+                Some(OtherDisplay)=>serial("NATIVE_OTHER_DISPLAY_DISCOVERED\r\n"),
+                None=>{}
+            }
+        });
+        if count==0 {serial("NATIVE_PCI_FAILED\r\n");halt();}
+        serial("NATIVE_PCI_ENUM_OK\r\n");
         let model = [[0, 10, 0], [0, 0, 10], [0, 0, 10]];
         let mut tokens = [0usize; 4];
         if dot_i8(&[-3, 4], &[2, 5]) == Some(14)
@@ -108,6 +154,9 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
             && tokens[..2] == [1, 2] {
             serial("NATIVE_TOKEN_SMOKE_OK\r\n");
         } else { serial("NATIVE_TOKEN_SMOKE_FAILED\r\n"); }
+        #[cfg(feature="real-model")]
+        if real_model() {serial("NATIVE_REAL_MODEL_OK\r\n");}
+        else {serial("NATIVE_REAL_MODEL_FAILED\r\n");}
         halt();
     }
     serial("NATIVE_EXIT_RETRY_EXHAUSTED\r\n"); halt()

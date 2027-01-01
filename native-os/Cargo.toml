@@ -17,3 +17,9 @@ bench = false
 panic = "abort"
 lto = true
 codegen-units = 1
+
+[features]
+real-model = ["dep:libm"]
+
+[dependencies]
+libm = { version = "=0.2.15", optional = true }

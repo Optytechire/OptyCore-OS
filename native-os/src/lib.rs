@@ -95,3 +95,8 @@ mod tests {
         assert_eq!(conventional_pages(&map, 32), None);
     }
 }
+
+pub mod memory;
+pub mod pci;
+#[cfg(feature = "real-model")]
+pub mod transformer;
