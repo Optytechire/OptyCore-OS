@@ -1,0 +1,34 @@
+{
+  "J1.1": {
+    "target": "J2.1",
+    "net": "GND"
+  },
+  "J1.2": {
+    "target": "J2.2",
+    "net": "VTREF_SENSE"
+  },
+  "J1.3": {
+    "target": "J2.3",
+    "net": "TCK"
+  },
+  "J1.4": {
+    "target": "J2.4",
+    "net": "TMS"
+  },
+  "J1.5": {
+    "target": "J2.5",
+    "net": "TDI"
+  },
+  "J1.6": {
+    "target": "J2.6",
+    "net": "TDO"
+  },
+  "J1.7": {
+    "target": "J2.7",
+    "net": "UART_TX"
+  },
+  "J1.8": {
+    "target": "J2.8",
+    "net": "UART_RX"
+  }
+}

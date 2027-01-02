@@ -1,0 +1,7 @@
+# Map complete logical AXI control interface; not a PCIe endpoint or board bitstream.
+read_verilog -sv build/network.sv rtl/fixture_mmio.sv rtl/axi_lite_bridge.sv
+hierarchy -check -top axi_lite_bridge
+synth_xilinx -family xc7 -top axi_lite_bridge -noiopad
+check -assert
+stat
+write_json build/axi_xc7.json

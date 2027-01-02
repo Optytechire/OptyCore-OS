@@ -23,6 +23,10 @@
 | Agent improvement | Versioned prompts, repeatable evaluations, human promotion and comparison metrics from 0.0.1 | Better evaluation suites and controlled optimisation trials |
 | Distribution | Reproducible Python launcher, Debian package and source archive; 0.0.4 live/installer ISO passed the VirtualBox gate | Updates, recovery, ARM64 and headless Server images |
 
+## Experimental accelerator research
+
+The [AI Accelerator Lab](accelerator-lab/README.md) compiles small fixed-model INT8 dense networks to SystemVerilog, provides a validated CPU reference backend (`optycore accelerator-run`), and explores a future FPGA/PCIe/ASIC accelerator. This is branch-level research, not a feature of the published 0.0.8 ISO; no physical accelerator or full LLM compilation is available.
+
 ## Architecture
 
 ```text

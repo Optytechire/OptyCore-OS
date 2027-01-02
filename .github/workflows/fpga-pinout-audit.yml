@@ -1,0 +1,45 @@
+name: FPGA package pinout audit
+on:
+  push:
+    paths:
+      - 'accelerator-lab/hardware/audit_fpga_pinout.py'
+      - 'accelerator-lab/hardware/main_pcie.py'
+      - 'accelerator-lab/hardware/main_package.py'
+      - 'accelerator-lab/hardware/main_ddr3.py'
+      - 'accelerator-lab/hardware/main_power.py'
+      - 'accelerator-lab/hardware/check_ddr_power_netlists.py'
+      - 'accelerator-lab/test_main_package.py'
+      - 'accelerator-lab/test_fpga_pinout.py'
+      - '.github/workflows/fpga-pinout-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: accelerator-lab
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v test_fpga_pinout test_main_package test_main_pcie
+      - name: Fetch official reference archive and audit exact package
+        run: |
+          mkdir -p build/pinout
+          curl --fail --location --retry 2 --max-time 120 'https://download.amd.com/adaptive-socs-and-fpgas/developer/adaptive-socs-and-fpgas/package-pinout-files/a7packages/a7all.zip' -o build/a7all.zip
+          python3 -m hardware.audit_fpga_pinout build/a7all.zip --out build/pinout
+      - name: Install KiCad and export engineering review netlists
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad
+          kicad-cli sch export netlist --format kicadxml -o build/pinout/ddr3-netlist.xml build/pinout/main_ddr3_review.kicad_sch
+          kicad-cli sch export netlist --format kicadxml -o build/pinout/vtt-netlist.xml build/pinout/main_ddr_vtt_review.kicad_sch
+          python3 -m hardware.check_ddr_power_netlists build/pinout/ddr3-netlist.xml build/pinout/vtt-netlist.xml
+          kicad-cli pcb drc -o build/pinout/main-board-review-drc.rpt build/pinout/main_a0_bga_review.kicad_pcb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xc7a200t-fbg676-package-review
+          path: accelerator-lab/build/pinout/

@@ -1,0 +1,110 @@
+name: Native OptyCore bootstrap
+on:
+  push:
+    paths:
+      - 'native-os/**'
+      - '.github/workflows/native-os.yml'
+  pull_request:
+    paths:
+      - 'native-os/**'
+      - '.github/workflows/native-os.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Rust
+        run: rustup toolchain install stable --profile minimal --target x86_64-unknown-uefi
+      - name: Fetch pinned real model
+        working-directory: native-os
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/model
+          repo=https://huggingface.co/karpathy/tinyllamas
+          rev=0bd21da7698eaf29a0d7de3992de8a46ef624add
+          for name in stories260K.bin tok512.bin; do
+            curl -fsSL --retry 3 "$repo/raw/$rev/stories260K/$name" -o "build/model/$name.pointer"
+            sha=$(sed -n 's/^oid sha256://p' "build/model/$name.pointer")
+            test "${#sha}" -eq 64
+            curl -fsSL --retry 3 "$repo/resolve/$rev/stories260K/$name?download=true" -o "build/model/$name"
+            echo "$sha  build/model/$name" | sha256sum -c -
+          done
+      - name: Convert real checkpoint to quantized GGUF
+        run: python3 native-os/tools/convert_stories_gguf.py native-os/build/model/stories260K.bin
+      - name: Unit tests
+        run: cargo +stable test --manifest-path native-os/Cargo.toml --lib --features real-model
+      - name: Freestanding binary
+        run: cargo +stable build --manifest-path native-os/Cargo.toml --release --features real-model,vm-test --target x86_64-unknown-uefi --bin optycore-native
+      - name: Install VM tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - name: Boot and inspect serial output
+        working-directory: native-os
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/esp/EFI/BOOT
+          cp target/x86_64-unknown-uefi/release/optycore-native.efi build/esp/EFI/BOOT/BOOTX64.EFI
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
+          status=0
+          timeout 45s qemu-system-x86_64 -machine q35 -m 256 -net none -device intel-iommu -device edu -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
+            -drive format=raw,file=fat:rw:build/esp -display none \
+            -serial file:build/boot.log -monitor none -no-reboot || status=$?
+          cat build/boot.log
+          test "$status" -eq 33
+          grep -F OPTYCORE_NATIVE_BOOT_OK build/boot.log
+          grep -F NATIVE_MEMORY_MAP_OK build/boot.log
+          grep -F NATIVE_TOKEN_SMOKE_OK build/boot.log
+          grep -F NATIVE_FRAME_RESERVATION_OK build/boot.log
+          grep -F NATIVE_PCI_ENUM_OK build/boot.log
+          grep -F NATIVE_GPU_RESOURCE_PROBE_OK build/boot.log
+          grep -F NATIVE_VRAM_DMA_POLICY_OK build/boot.log
+          grep -F NATIVE_IOMMU_DISCOVERY_OK build/boot.log
+          grep -F NATIVE_FIRMWARE_BAR_RESOURCE_OK build/boot.log
+          grep -F NATIVE_VM_DMA_ROUNDTRIP_OK build/boot.log
+          grep -F NATIVE_VM_CPU_PAGING_OK build/boot.log
+          grep -F NATIVE_VM_IOMMU_WRITE_DENIED_OK build/boot.log
+          grep -F NATIVE_REAL_MODEL_OK build/boot.log
+          grep -F NATIVE_GGUF_Q4_0_OK build/boot.log
+          grep -F NATIVE_GGUF_Q8_0_OK build/boot.log
+      - name: Build preloaded model VM image
+        run: cargo +stable build --manifest-path native-os/Cargo.toml --release --features appliance-model,vm-test --target x86_64-unknown-uefi --bin optycore-native
+      - name: Boot preloaded model VM image
+        working-directory: native-os
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp target/x86_64-unknown-uefi/release/optycore-native.efi build/esp/EFI/BOOT/BOOTX64.EFI
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd build/OVMF_VARS.fd
+          status=0
+          timeout 45s qemu-system-x86_64 -machine q35 -m 256 -net none -device intel-iommu -device edu -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
+            -drive format=raw,file=fat:rw:build/esp -display none \
+            -serial file:build/appliance.log -monitor none -no-reboot || status=$?
+          cat build/appliance.log
+          test "$status" -eq 33
+          grep -F NATIVE_IOMMU_DISCOVERY_OK build/appliance.log
+          grep -F NATIVE_VM_DMA_ROUNDTRIP_OK build/appliance.log
+          grep -F NATIVE_VM_CPU_PAGING_OK build/appliance.log
+          grep -F NATIVE_VM_IOMMU_WRITE_DENIED_OK build/appliance.log
+          grep -F NATIVE_VRAM_DMA_POLICY_OK build/appliance.log
+          grep -F NATIVE_APPLIANCE_MODEL_OK build/appliance.log
+      - name: Build standalone appliance without VM exit port
+        run: |
+          cargo +stable build --manifest-path native-os/Cargo.toml --release --features appliance-model --target x86_64-unknown-uefi --bin optycore-native
+          cp native-os/target/x86_64-unknown-uefi/release/optycore-native.efi native-os/build/optycore-appliance.efi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-os-bootstrap
+          path: |
+            native-os/build/boot.log
+            native-os/build/appliance.log
+            native-os/build/optycore-appliance.efi

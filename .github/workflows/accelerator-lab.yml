@@ -1,0 +1,131 @@
+name: Accelerator lab
+on:
+  push:
+    paths:
+      - 'accelerator-lab/**'
+      - 'src/optycore/accelerator*.py'
+      - 'src/optycore/cli.py'
+      - '.github/workflows/accelerator-lab.yml'
+  pull_request:
+    paths:
+      - 'accelerator-lab/**'
+      - 'src/optycore/accelerator*.py'
+      - 'src/optycore/cli.py'
+      - '.github/workflows/accelerator-lab.yml'
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+    defaults:
+      run:
+        working-directory: accelerator-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python reference and compiler
+        run: |
+          python3 -m unittest -v
+          python3 compiler.py examples/dense.json --out build
+          python3 network.py examples/network.json --out build --vectors
+          python3 -m optycore accelerator-run build/network.json 4 -4
+      - name: Existing OptyCore runtime tests
+        working-directory: ${{ github.workspace }}
+        run: python3 -m unittest discover -s tests -v
+      - name: Install Icarus Verilog and Yosys
+        run: sudo apt-get update && sudo apt-get install -y iverilog yosys pocl-opencl-icd
+      - name: RTL exhaustive simulation
+        run: |
+          iverilog -g2012 -s tb_fixed_dense -o build/tb build/fixed_dense.sv rtl/tb_fixed_dense.sv
+          vvp build/tb
+          iverilog -g2012 -s tb_network -o build/tb_network build/network.sv rtl/stream_wrapper.sv rtl/tb_network.sv
+          vvp build/tb_network
+          iverilog -g2012 -s tb_mmio -o build/tb_mmio build/network.sv rtl/fixture_mmio.sv rtl/tb_mmio.sv
+          vvp build/tb_mmio
+          iverilog -g2012 -s tb_axi_lite -o build/tb_axi_lite build/network.sv rtl/fixture_mmio.sv rtl/axi_lite_bridge.sv rtl/tb_axi_lite.sv
+          vvp build/tb_axi_lite
+      - name: FPGA architecture synthesis
+        run: |
+          yosys -s hardware/synth_xc7.ys > build/synthesis.log
+          python3 hardware/synthesis_report.py build/fixture_mmio_xc7.json --out build/synthesis_summary.json
+          yosys -s hardware/synth_axi_xc7.ys > build/axi_synthesis.log
+          python3 hardware/synthesis_report.py build/axi_xc7.json --top axi_lite_bridge --out build/axi_synthesis_summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accelerator-synthesis
+          path: |
+            accelerator-lab/build/synthesis.log
+            accelerator-lab/build/synthesis_summary.json
+            accelerator-lab/build/fixture_mmio_xc7.json
+            accelerator-lab/build/axi_synthesis.log
+            accelerator-lab/build/axi_synthesis_summary.json
+            accelerator-lab/build/axi_xc7.json
+      - name: ONNX importer and float-reference comparison
+        run: |
+          python3 -m venv "$RUNNER_TEMP/onnx-venv"
+          "$RUNNER_TEMP/onnx-venv/bin/python" -m pip install --only-binary=:all: -r requirements-onnx.txt
+          "$RUNNER_TEMP/onnx-venv/bin/python" -c 'import onnx; print(onnx.__version__)'
+          "$RUNNER_TEMP/onnx-venv/bin/python" -m unittest -v test_onnx_import
+      - name: OpenCL reference device parity (CPU, not AMD GPU)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/opencl-venv"
+          "$RUNNER_TEMP/opencl-venv/bin/python" -m pip install --only-binary=:all: -r requirements-opencl.txt
+          "$RUNNER_TEMP/opencl-venv/bin/python" -c 'import pyopencl; print(pyopencl.get_platforms())'
+          OPTYCORE_TEST_OPENCL=opencl-reference "$RUNNER_TEMP/opencl-venv/bin/python" -m unittest -v test_opencl
+          "$RUNNER_TEMP/opencl-venv/bin/python" -m optycore accelerator-run build/network.json 4 -4 --backend opencl-reference
+  hip-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile AMD gfx1200 module (no physical GPU)
+        run: |
+          mkdir -p accelerator-lab/build
+          docker run --rm -v "$PWD:/work" -w /work rocm/dev-ubuntu-24.04:7.1.1-complete /opt/rocm/bin/hipcc --genco --offload-arch=gfx1200 accelerator-lab/hip/dense.hip -o accelerator-lab/build/dense-gfx1200.hsaco
+          test -s accelerator-lab/build/dense-gfx1200.hsaco
+          sha256sum accelerator-lab/build/dense-gfx1200.hsaco
+          echo "HIP_CODE_OBJECT_BASE64=$(base64 -w0 accelerator-lab/build/dense-gfx1200.hsaco)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hip-gfx1200-module
+          path: accelerator-lab/build/dense-gfx1200.hsaco
+  pcb-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install KiCad
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad
+          kicad-cli version
+      - name: Verify generated source and run KiCad checks
+        working-directory: accelerator-lab
+        run: |
+          python3 hardware/generate_debug_adapter.py
+          python3 hardware/main_pcie.py
+          git diff --exit-code -- hardware/pcb
+          python3 -m unittest -v test_debug_adapter test_main_pcie
+          mkdir -p build
+          kicad-cli sch erc --severity-error --exit-code-violations -o build/debug-erc.rpt hardware/pcb/debug_adapter.kicad_sch
+          kicad-cli pcb drc --severity-error --exit-code-violations -o build/debug-drc.rpt hardware/pcb/debug_adapter.kicad_pcb
+          kicad-cli sch export netlist --format kicadxml -o build/debug-netlist.xml hardware/pcb/debug_adapter.kicad_sch
+          kicad-cli sch erc --severity-error --exit-code-violations -o build/main-pcie-erc.rpt hardware/pcb/main_pcie_slice.kicad_sch
+          kicad-cli sch export netlist --format kicadxml -o build/main-pcie-netlist.xml hardware/pcb/main_pcie_slice.kicad_sch
+          python3 hardware/check_main_netlist.py build/main-pcie-netlist.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debug-pcb-checks
+          path: |
+            accelerator-lab/build/debug-erc.rpt
+            accelerator-lab/build/debug-drc.rpt
+            accelerator-lab/build/debug-netlist.xml
+            accelerator-lab/build/main-pcie-erc.rpt
+            accelerator-lab/build/main-pcie-netlist.xml

@@ -1,0 +1,33 @@
+name: A2 unified memory architecture
+on:
+  push:
+    paths:
+      - 'accelerator-lab/hardware/a2_versal.py'
+      - 'accelerator-lab/hardware/active_target.json'
+      - 'accelerator-lab/hardware/pcb/a2*'
+      - 'accelerator-lab/test_a2_versal.py'
+      - 'src/optycore/unified_memory.py'
+      - '.github/workflows/a2-unified-memory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+    defaults:
+      run:
+        working-directory: accelerator-lab
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v test_a2_versal
+      - run: |
+          python3 -m hardware.a2_versal build/a2
+          diff -u hardware/active_target.json build/a2/active_target.json
+          diff -u hardware/pcb/a2_floorplan.kicad_pcb build/a2/a2_floorplan.kicad_pcb
+          diff -u hardware/pcb/a2_power_reference.json build/a2/a2_power_reference.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a2-unified-memory-architecture-review
+          path: accelerator-lab/build/a2/

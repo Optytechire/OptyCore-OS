@@ -1,0 +1,27 @@
+[package]
+name = "optycore-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "optycore_native"
+
+[[bin]]
+name = "optycore-native"
+path = "src/main.rs"
+test = false
+bench = false
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+
+[features]
+real-model = ["dep:libm"]
+appliance-model = ["real-model"]
+vm-test = []
+
+[dependencies]
+libm = { version = "=0.2.15", optional = true }

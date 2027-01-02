@@ -1,0 +1,37 @@
+name: Preloaded chip model
+on:
+  push:
+    paths:
+      - 'accelerator-lab/chip_model/**'
+      - '.github/workflows/chip-rom-model.yml'
+  pull_request:
+    paths:
+      - 'accelerator-lab/chip_model/**'
+      - '.github/workflows/chip-rom-model.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rom:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: accelerator-lab/chip_model
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 train_rom.py build
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog yosys
+      - run: |
+          set -e
+          iverilog -g2012 -s tb -o build/tb token_rom.sv tb_token_rom.sv
+          vvp build/tb | tee build/simulation.log
+          grep -F 'CHIP_PRELOADED_MODEL_OK: 16/16' build/simulation.log
+      - run: |
+          set -euo pipefail
+          yosys -p 'read_verilog -sv token_rom.sv; synth -top token_rom; check -assert; stat; write_json build/synthesized.json' | tee build/synthesis.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chip-rom-model
+          path: accelerator-lab/chip_model/build/

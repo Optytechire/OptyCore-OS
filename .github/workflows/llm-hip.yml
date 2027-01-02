@@ -1,0 +1,26 @@
+name: HIP GGUF adapter checks
+on:
+  push:
+    paths:
+      - 'src/optycore/llm_hip.py'
+      - 'src/optycore/gguf.py'
+      - 'src/optycore/llm_benchmark.py'
+      - 'accelerator-lab/test_llm_split.py'
+      - 'accelerator-lab/test_llm_hip.py'
+      - 'accelerator-lab/make_gguf_smoke.py'
+      - '.github/workflows/llm-hip.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s accelerator-lab -p 'test_llm*.py' -v
+      - run: |
+          mkdir -p accelerator-lab/build
+          python3 accelerator-lab/make_gguf_smoke.py accelerator-lab/build/smoke.gguf
+          python3 -c 'from pathlib import Path; from optycore.gguf import read_gguf; m=read_gguf(Path("accelerator-lab/build/smoke.gguf")); assert m["metadata"]["llama.block_count"] == 2'
