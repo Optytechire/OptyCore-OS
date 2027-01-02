@@ -108,3 +108,6 @@ pub mod iommu;
 
 pub mod dma_tables;
 pub mod vram_aperture;
+
+pub mod paging;
+pub mod gpu_queue;

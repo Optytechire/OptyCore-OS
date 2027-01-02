@@ -39,3 +39,14 @@ and permission enforcement before any real hardware DMA.
 6. Physical design: only after stable RTL and verified process/IP availability.
    No transistor layout, fabrication, bandwidth, frequency, TOPS or token/s
    claim at this stage.
+
+## v0.2
+The isolation wrapper binds each agent port to a trusted static model ID,
+enable flag, base and exclusive limit. Rejects cross-context, disabled,
+misaligned and out-of-range 4-byte reads before they enter the memory fabric.
+Denied responses preserve tags and support backpressure. No protected
+configuration bus, dynamic page table or actual memory controller yet.
+A separate scalar quantized dot unit accumulates 32 signed INT4/INT8 weights
+times INT8 activations in INT32. Exact reference vectors, input/output
+backpressure and generic synthesis are checked. No FP16 block scale,
+full tensor engine, or physical performance claim yet.

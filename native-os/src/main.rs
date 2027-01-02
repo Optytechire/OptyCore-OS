@@ -4,6 +4,7 @@
 use core::{arch::asm, panic::PanicInfo, ptr, slice};
 mod firmware_pci;
 #[cfg(feature="vm-test")]mod vm_dma;
+#[cfg(feature="vm-test")]mod vm_paging;
 use optycore_native::{conventional_pages, dot_i8, generate_transitions, generation_budget};
 
 type Status = usize;
@@ -226,6 +227,8 @@ pub extern "efiapi" fn efi_main(image: usize, table: *const SystemTable) -> Stat
         if bars.iter().flatten().next().is_some(){serial("NATIVE_FIRMWARE_BAR_RESOURCE_OK\r\n");}
         #[cfg(feature="vm-test")]
         if intel.map(|base|vm_dma::run(base,&bars)).unwrap_or(false){serial("NATIVE_VM_DMA_ROUNDTRIP_OK\r\n");}
+        #[cfg(feature="vm-test")]
+        if vm_paging::run(){serial("NATIVE_VM_CPU_PAGING_OK\r\n");}
         #[cfg(not(feature="vm-test"))]
         let _=intel;
         let mut count=0usize;

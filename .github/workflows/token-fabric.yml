@@ -27,6 +27,14 @@ jobs:
           iverilog -g2012 -s tb -o build/tb token_fabric.sv tb_token_fabric.sv
           vvp build/tb | tee build/simulation.log
           grep -F 'TOKEN_FABRIC_OK' build/simulation.log
+          iverilog -g2012 -s tb -o build/isolated_tb token_fabric.sv isolated_fabric.sv tb_isolated_fabric.sv
+          vvp build/isolated_tb | tee build/isolation.log
+          grep -F 'ISOLATED_FABRIC_OK' build/isolation.log
+          iverilog -g2012 -s tb -o build/quant_tb quant_dot.sv tb_quant_dot.sv
+          vvp build/quant_tb | tee build/quant.log
+          grep -F 'QUANT_DOT_OK' build/quant.log
+          yosys -p 'read_verilog -sv token_fabric.sv isolated_fabric.sv; synth -top isolated_fabric; check -assert; stat; write_json build/isolated.json' | tee build/isolation-synthesis.log
+          yosys -p 'read_verilog -sv quant_dot.sv; synth -top quant_dot; check -assert; stat; write_json build/quant.json' | tee build/quant-synthesis.log
           yosys -p 'read_verilog -sv token_fabric.sv; synth -top token_fabric; check -assert; stat; write_json build/synthesized.json' | tee build/synthesis.log
       - uses: actions/upload-artifact@v4
         if: always()

@@ -142,3 +142,15 @@ References: Intel VT-d architecture specification;
 https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/specifications/48882_IOMMU.pdf
 https://www.qemu.org/docs/master/specs/edu.html
 https://uefi.org/specs/UEFI/2.10/14_Protocols_PCI_Bus_Support.html
+
+## v0.6
+A four-level supervisor paging image supports 4KiB and 2MiB pages with
+write/execute permissions; a VM-only fixture briefly switches CR3 to its own
+256MiB identity map, accesses a sentinel and restores firmware paging.
+The standalone EFI does not switch CR3 yet. No user-mode isolation or
+real hardware boot validation.
+AMD/NVIDIA software queue admission binds PCI discovery, validates
+VRAM ownership and range, rejects overlaps, rechecks allocations on dequeue
+and tracks sequence/fence lifecycle. Native device submissions are explicitly
+disabled. Pinning, completion interrupts, GSP/AMD firmware, real vendor
+packet formats and hardware validation remain required.
