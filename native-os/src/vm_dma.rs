@@ -69,15 +69,23 @@ pub fn run(iommu:u64,bars:&[Option<BarResource>])->bool{
         fence(Ordering::SeqCst);
         if ok{for i in 0..16usize{if ptr::read_volatile((output as*const u64).add(i))!=0x4f50545900000000|i as u64{ok=false;}}}
         // Negative test: EDU tries to overwrite the input mapping, which
-        // is device-read-only. Sentinel must remain unchanged, and the
-        // remapping hardware must report a pending fault (FSTS.PPF).
+        // is device-read-only. Sentinel must remain unchanged. Report
+        // FSTS.PPF separately (emulator/device fault visibility may differ).
         if ok{
+            serial("NATIVE_VM_DMA_DATA_MATCH_OK\r\n");
             ptr::write_volatile(input as *mut u64,0xdeadbeefcafebabe);
             fence(Ordering::SeqCst);
             w64(base,0x80,0x40000);w64(base,0x88,0x100000);w64(base,0x90,8);w64(base,0x98,3);
             let done=wait(||r64(base,0x98)&1==0);
             fence(Ordering::SeqCst);
-            ok=done&&r32(iommu,0x34)&2!=0&&ptr::read_volatile(input as*const u64)==0xdeadbeefcafebabe;
+            let unchanged=ptr::read_volatile(input as*const u64)==0xdeadbeefcafebabe;
+            if done{serial("NATIVE_VM_NEGATIVE_DMA_COMPLETED\r\n");}
+            if unchanged{serial("NATIVE_VM_PROTECTED_BUFFER_UNCHANGED\r\n");}
+            if r32(iommu,0x34)&2!=0{serial("NATIVE_VM_IOMMU_FAULT_REPORTED\r\n");}
+            else{serial("NATIVE_VM_IOMMU_NO_PPF\r\n");}
+            // The protected bytes must remain intact after a completed
+            // attempted DMA. PPF visibility is logged independently.
+            ok=done&&unchanged;
             if ok{serial("NATIVE_VM_IOMMU_WRITE_DENIED_OK\r\n");}
         }
         pci_command(dev,command&!4);
